@@ -172,8 +172,9 @@ function call(fn,...a){
   ver++;queue.push({id:Date.now()+'-'+Math.random().toString(36).slice(2),fn,args:a,month:D.month});keep('tpl-pending',queue);
   const key={deleteEntry:'e'+a[0]?.row,deleteItem:'i'+a[0]?.row,deleteInvestment:'v'+a[0]?.old}[fn];
   const gone=key&&[...document.querySelectorAll('[data-r]')].find(n=>n.dataset.r===key);
-  preview(fn,a);$('box').close();
-  if(gone){gone.classList.add('gone');setTimeout(draw,320)}else draw();
+  try{preview(fn,a);}catch(err){console.error(err);}
+  $('box').close();
+  try{if(gone){gone.classList.add('gone');setTimeout(()=>{try{draw()}catch(e){console.error(e)}},320)}else draw();}catch(err){console.error(err);}
   undo=null;
   if(fn==='deleteEntry'){const t=a[0],u=undo={date:t.iso,type:t.type,cat:t.cat,amount:t.amount,pic:t.pic,note:t.note};
     $('msg').innerHTML='Deleted<u>Undo</u>';setTimeout(()=>{if(undo===u){undo=null;toast('')}},6000)}
@@ -331,7 +332,7 @@ function draw(){
   }
   group();
   enhance();
-  $('view').insertAdjacentHTML('beforeend',`<small class="wide" style="text-align:center;margin-top:16px">Update 15 · frame ${innerWidth} · screen ${screen.width}</small>`);
+  $('view').insertAdjacentHTML('beforeend',`<small class="wide" style="text-align:center;margin-top:16px">Update 16 (fixed) · frame ${innerWidth} · screen ${screen.width}</small>`);
 }
 function next(){if(idle()&&!$('box').open){$('box').innerHTML=`<b>Start a new month?</b><small>Copies the latest month. Then tap any amount to change it.</small><button class="main full" onclick="call('newMonth')">Create</button><button class="link full" onclick="box.close()">Cancel</button>`;$('box').showModal()}}
 const cfg=()=>D?.settings||{currency:'',locale:undefined,members:''};
