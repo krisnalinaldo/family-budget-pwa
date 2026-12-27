@@ -331,7 +331,6 @@ function draw(){
   }
   group();
   enhance();
-  fitScreen();
   $('view').insertAdjacentHTML('beforeend',`<small class="wide" style="text-align:center;margin-top:16px">Update 15 · frame ${innerWidth} · screen ${screen.width}</small>`);
 }
 function next(){if(idle()&&!$('box').open){$('box').innerHTML=`<b>Start a new month?</b><small>Copies the latest month. Then tap any amount to change it.</small><button class="main full" onclick="call('newMonth')">Create</button><button class="link full" onclick="box.close()">Cancel</button>`;$('box').showModal()}}

@@ -1,4 +1,4 @@
-const CACHE='family-budget-shell-v1';
+const CACHE='family-budget-shell-v2';
 const ASSETS=['./','./index.html','./config.js','./api.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('family-budget-shell-')&&k!==CACHE).map(k=>caches.delete(k))))));
