@@ -1,8 +1,8 @@
-<!DOCTYPE html><html><head><meta name="theme-color" content="#153a37"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+<!DOCTYPE html><html><head><meta name="theme-color" content="#153a37"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>
 :root{--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#8a8a8e;--line:#e5e5ea;--fill:#e9e9ee;--blue:#007aff;--red:#ff3b30;--bar:#f9f9f9d9;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989f;--line:#38383a;--fill:#2c2c2e;--blue:#0a84ff;--red:#ff453a;--bar:#161616d9;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0 auto;max-width:480px;padding:14px 16px 100px;background:var(--bg);color:var(--ink);font:17px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.2px}
+body{margin:0 auto;max-width:480px;padding:max(14px,env(safe-area-inset-top)) 16px calc(116px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);font:17px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.2px}
 header{display:flex;justify-content:space-between;align-items:center}h1{font-size:34px;margin:6px 0;letter-spacing:-.8px}
 button,input,select{font:inherit;color:var(--ink);border:0;border-radius:12px;background:var(--fill);padding:13px}button{cursor:pointer}
 #add{width:36px;height:36px;padding:0;border-radius:50%;background:var(--blue);color:#fff;font-size:24px;line-height:1}
@@ -69,7 +69,7 @@ dialog{background:#1d4945}dialog::backdrop{background:#04110fb3}#msg{background:
 .card>.item[data-n]{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:14px;min-width:0}
 .item[data-n] .item{display:block}.item[data-n] b .ico{display:block;width:30px;height:30px;margin:0 0 10px;stroke-width:1.4}
 .item[data-n] b{display:block;overflow-wrap:anywhere}
-@media(max-width:819px){nav{left:10px;right:10px;bottom:max(8px,env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:24px;padding:8px 0}}
+@media(max-width:819px){nav{left:10px;right:10px;bottom:max(18px,env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:24px;padding:8px 0}}
 .radar{display:block;width:100%;max-width:420px;margin:8px auto}.radar .web{fill:none;stroke:var(--line)}.radar .shape{fill:var(--blue);fill-opacity:.2;stroke:var(--blue);stroke-width:1.5;stroke-linejoin:round}
 .radar text{fill:var(--ink);font-size:13px;font-weight:600;text-anchor:middle}.radar .name{fill:var(--mute);font-size:12px;font-weight:400}.radar .ico{margin:0;stroke-width:1.4}
 dialog{max-height:92vh}
@@ -332,7 +332,7 @@ function draw(){
   }
   group();
   enhance();
-  $('view').insertAdjacentHTML('beforeend',`<small class="wide" style="text-align:center;margin-top:16px">Update 16 (fixed) · frame ${innerWidth} · screen ${screen.width}</small>`);
+  $('view').insertAdjacentHTML('beforeend',`<small class="wide" style="text-align:center;margin-top:16px">Update 17 (iPhone safe area) · frame ${innerWidth} · screen ${screen.width}</small>`);
 }
 function next(){if(idle()&&!$('box').open){$('box').innerHTML=`<b>Start a new month?</b><small>Copies the latest month. Then tap any amount to change it.</small><button class="main full" onclick="call('newMonth')">Create</button><button class="link full" onclick="box.close()">Cancel</button>`;$('box').showModal()}}
 const cfg=()=>D?.settings||{currency:'',locale:undefined,members:''};
