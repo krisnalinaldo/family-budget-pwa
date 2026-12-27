@@ -273,7 +273,7 @@ const label=m=>new Date(m+'-01T12:00').toLocaleString('en',{month:'long',year:'n
 function invest(n){
   if(!D||(n>=0&&!idle()))return;
   const x=D.inv[n]||{name:'',amount:0};
-  $('box').innerHTML=`<b>${n<0?'New account':'Update balance'}</b><small>${label(D.month)}</small><input id="name" placeholder="Account, e.g. Savings account" value="${esc(x.name)}"><input id="amount" inputmode="numeric" placeholder="Current balance" value="${Math.round(x.amount)||''}" oninput="money(this)"><button class="main full" id="ok">Save</button>${n<0?'':'<button class="link full over" id="rm">Remove account</button>'}<button class="link full" id="s_cancel">Cancel</button>`;
+  $('box').innerHTML=`<b>${n<0?'New account':'Update balance'}</b><small>${label(D.month)}</small><input id="name" placeholder="Account, e.g. Savings account" value="${esc(x.name)}"><input id="amount" inputmode="numeric" placeholder="Current balance" value="${Math.round(x.amount)||''}" oninput="money(this)"><button class="main full" id="ok">Save</button>${n<0?'':'<button class="link full over" id="rm">Remove account</button>'}<button class="link full" onclick="box.close()">Cancel</button>`;
   money($('amount'));
   if(n>=0)$('rm').onclick=()=>confirmRemove(x.name,'deleteInvestment',{old:x.name,month:D.month});
   $('ok').onclick=()=>{if($('name').value.trim())call('saveInvestment',{month:D.month,old:x.name,name:$('name').value,amount:val('amount')})};
@@ -308,7 +308,7 @@ function prefs(){
   ${group('Background theme')}<div class="colors"><div id="s_themes" style="display:contents"></div><input type="color" id="s_bg_custom" value="${esc(selBg)}" aria-label="Custom background colour" title="Custom background colour"></div><small>The rainbow circle lets you pick any background colour.</small>
   ${group('Font')}<div id="s_fonts"></div>
   <div class="card preview"><small>Preview</small><div class="big" id="s_preview"></div></div>
-  <button class="main full" id="ok">Save</button><button class="link full" onclick="box.close()">Cancel</button>`;
+  <button class="main full" id="ok">Save</button><button class="link full" id="s_cancel">Cancel</button>`;
   const chip=(text,on,click,label)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=on?'on':'';b.onclick=click;if(label)b.setAttribute('aria-label',label);return b};
   const paint=()=>{
     $('s_people').replaceChildren(...people.map((n,k)=>chip(n+'  ×',false,()=>{people.splice(k,1);paint()},'Remove '+n)));
@@ -318,7 +318,7 @@ function prefs(){
     $('s_custom').className=['#e2b48f','#8fd3b6','#9cc9f5','#f2a7b8','#e8d27a','#c9b6f2'].includes(s.color)?'':'on';
     $('s_themes').replaceChildren(...Object.entries(THEMES).map(([k,t])=>{const b=chip('',k===selTheme,()=>{selTheme=k;applyLook(selTheme,selFont,selBg);paint()},t.label);b.classList.add('dot');b.style.background=t.flat;b.title=t.label;return b}));
     $('s_bg_custom').className=selTheme==='custom'?'on':'';
-    $('s_fonts').replaceChildren(...Object.entries(FONTS).map(([k,f])=>{const b=chip(f.label,k===selFont,()=>{selFont=k;applyLook(selTheme,selFont);paint()},f.label);b.style.fontFamily=f.body;return b}));
+    $('s_fonts').replaceChildren(...Object.entries(FONTS).map(([k,f])=>{const b=chip(f.label,k===selFont,()=>{selFont=k;applyLook(selTheme,selFont,selBg);paint()},f.label);b.style.fontFamily=f.body;return b}));
     $('s_preview').style.fontFamily=FONTS[selFont].head;
   };
   const add=()=>{const n=$('s_new').value.replace(/,/g,'').trim();if(n&&!people.includes(n))people.push(n);$('s_new').value='';paint()};
