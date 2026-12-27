@@ -98,6 +98,20 @@ header{flex-wrap:wrap}.big{overflow-wrap:anywhere}
 @media(max-width:380px){h1{font-size:28px}.big{font-size:32px}.ring{width:52px;height:52px;margin-top:-26px}}
 dialog{overflow-x:hidden}
 dialog input,dialog select{min-width:0;max-width:100%}
+
+#s_themes .dot{width:38px;height:38px;border-radius:50%;padding:0;border:2px solid var(--line)}
+#s_themes .dot.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--blue)}
+#s_fonts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#s_fonts button{padding:8px 12px;border-radius:12px;background:var(--fill);color:var(--ink);font-size:14px}
+#s_fonts button.on{background:var(--blue);color:var(--on,#17302d)}
+body,button,input,select{font-family:var(--font-body,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif)}
+h1,h2,.big{font-family:var(--font-head,var(--font-body,"Iowan Old Style",Georgia,serif))}
+body.light{color-scheme:light}
+body.light #msg{background:#e7efec;color:#142825;box-shadow:0 4px 14px #0002}
+body.light dialog{background:#ffffff;color:#142825}
+body.light dialog::backdrop{background:#0b1a1866}
+body.light .seg .on{background:#14282518}
+body.light .icons .on{background:var(--blue)}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -117,6 +131,32 @@ dialog input,dialog select{min-width:0;max-width:100%}
 const $=i=>document.getElementById(i), rp=n=>cfg().currency+' '+(hidden?'••••':Math.round(n).toLocaleString(cfg().locale));
 const load=(k,d)=>{if(k==='tpl-pending')return d;try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const keep=(k,v)=>{if(k==='tpl-pending')return;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const THEMES={
+  forest:{label:'Forest',bg:'radial-gradient(120% 70% at 80% 0%,#2f625b 0%,#1c4541 45%,#133330 100%) fixed #153a37',flat:'#153a37',card:'#ffffff12',fill:'#ffffff1a',bar:'#173d3acc',ink:'#f3f7f5',mute:'#a9c2bc',line:'#ffffff1f',light:false},
+  midnight:{label:'Midnight',bg:'radial-gradient(120% 70% at 80% 0%,#1e3a5f 0%,#0f1c33 50%,#0b1220 100%) fixed #0b1220',flat:'#0b1220',card:'#ffffff10',fill:'#ffffff18',bar:'#0f1c33cc',ink:'#eef2ff',mute:'#94a3b8',line:'#ffffff1a',light:false},
+  charcoal:{label:'Charcoal',bg:'radial-gradient(120% 70% at 80% 0%,#2f2f35 0%,#1c1c20 50%,#141416 100%) fixed #141416',flat:'#141416',card:'#ffffff0f',fill:'#ffffff17',bar:'#1c1c20cc',ink:'#f4f4f5',mute:'#a1a1aa',line:'#ffffff1a',light:false},
+  plum:{label:'Plum',bg:'radial-gradient(120% 70% at 80% 0%,#4a254f 0%,#28172e 50%,#1c1021 100%) fixed #1c1021',flat:'#1c1021',card:'#ffffff10',fill:'#ffffff18',bar:'#28172ecc',ink:'#faf5ff',mute:'#c4b5cc',line:'#ffffff1f',light:false},
+  espresso:{label:'Espresso',bg:'radial-gradient(120% 70% at 80% 0%,#4a3228 0%,#2b1d17 50%,#1e1410 100%) fixed #1e1410',flat:'#1e1410',card:'#ffffff10',fill:'#ffffff18',bar:'#2b1d17cc',ink:'#faf3ee',mute:'#c9b2a6',line:'#ffffff1f',light:false},
+  light:{label:'Light',bg:'linear-gradient(180deg,#f6f8f7 0%,#eaf0ee 100%) fixed #f2f5f4',flat:'#f2f5f4',card:'#ffffff',fill:'#1428250e',bar:'#ffffffd9',ink:'#142825',mute:'#556b66',line:'#1428251a',light:true}
+};
+const FONTS={
+  classic:{label:'Classic',body:'-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif',head:'"Iowan Old Style",Georgia,serif'},
+  sans:{label:'Modern',body:'-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif',head:'-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif'},
+  serif:{label:'Serif',body:'"Iowan Old Style",Georgia,"Times New Roman",serif',head:'"Iowan Old Style",Georgia,"Times New Roman",serif'},
+  rounded:{label:'Rounded',body:'ui-rounded,"SF Pro Rounded",system-ui,sans-serif',head:'ui-rounded,"SF Pro Rounded",system-ui,sans-serif'},
+  mono:{label:'Mono',body:'ui-monospace,"SF Mono",Menlo,monospace',head:'ui-monospace,"SF Mono",Menlo,monospace'}
+};
+function applyLook(tKey,fKey){
+  const t=THEMES[tKey]||THEMES.forest, f=FONTS[fKey]||FONTS.classic, root=document.documentElement.style;
+  root.setProperty('--bg',t.flat);root.setProperty('--card',t.card);root.setProperty('--fill',t.fill);
+  root.setProperty('--bar',t.bar);root.setProperty('--ink',t.ink);root.setProperty('--mute',t.mute);root.setProperty('--line',t.line);
+  root.setProperty('--font-body',f.body);root.setProperty('--font-head',f.head);
+  document.body.style.background=t.bg;
+  document.body.classList.toggle('light',!!t.light);
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=t.flat;
+}
+applyLook(load('theme','forest'),load('font','classic'));
+
 let hidden=load('hidden',false), showAll=false, query='', undo=null;
 function privacy(){hidden=!hidden;keep('hidden',hidden);draw()}
 function tapMsg(e){if(e.target.dataset.a)return recover(e.target.dataset.a);if(stuck)return;if(undo&&e.target.tagName!=='U')return;const u=undo;undo=null;$('msg').textContent='';if(u)call('addEntry',u)}
@@ -235,7 +275,7 @@ function numberStyles(saved){
 }
 function prefs(){
   if(!D||!idle())return;
-  const s={...cfg()}; let people=members();
+  const s={...cfg()}; let people=members(), selTheme=load('theme','forest'), selFont=load('font','classic');
   const group=t=>`<small class="group">${t}</small>`;
   $('box').innerHTML=`<b tabindex="-1" autofocus style="outline:none">Settings</b>
   ${group('App name')}<input id="s_title" value="${esc(s.title)}">
@@ -244,6 +284,8 @@ function prefs(){
   ${group('Currency')}<select id="s_all"></select><input id="s_currency" placeholder="Type your symbol" hidden value="${esc(s.currency)}">
   ${group('Number style')}<select id="s_locale">${numberStyles(s.locale)}</select>
   ${group('Accent colour')}<div class="colors"><div id="s_colors"></div><input type="color" id="s_custom" value="${esc(s.color)}" aria-label="Your own colour" title="Your own colour"></div><small>The rainbow circle lets you pick any colour.</small>
+  ${group('Background theme')}<div class="colors" id="s_themes"></div>
+  ${group('Font')}<div id="s_fonts"></div>
   <div class="card preview"><small>Preview</small><div class="big" id="s_preview"></div></div>
   <button class="main full" id="ok">Save</button><button class="link full" onclick="box.close()">Cancel</button>`;
   const chip=(text,on,click,label)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=on?'on':'';b.onclick=click;if(label)b.setAttribute('aria-label',label);return b};
@@ -253,6 +295,9 @@ function prefs(){
     $('s_preview').textContent=$('s_currency').value+' '+(1234567).toLocaleString($('s_locale').value);
     $('s_preview').style.color=s.color;
     $('s_custom').className=['#e2b48f','#8fd3b6','#9cc9f5','#f2a7b8','#e8d27a','#c9b6f2'].includes(s.color)?'':'on';
+    $('s_themes').replaceChildren(...Object.entries(THEMES).map(([k,t])=>{const b=chip('',k===selTheme,()=>{selTheme=k;applyLook(selTheme,selFont);paint()},t.label);b.classList.add('dot');b.style.background=t.flat;b.title=t.label;return b}));
+    $('s_fonts').replaceChildren(...Object.entries(FONTS).map(([k,f])=>{const b=chip(f.label,k===selFont,()=>{selFont=k;applyLook(selTheme,selFont);paint()},f.label);b.style.fontFamily=f.body;return b}));
+    $('s_preview').style.fontFamily=FONTS[selFont].head;
   };
   const add=()=>{const n=$('s_new').value.replace(/,/g,'').trim();if(n&&!people.includes(n))people.push(n);$('s_new').value='';paint()};
   try{
@@ -274,6 +319,7 @@ function prefs(){
   $('s_currency').oninput=$('s_locale').onchange=paint;
   $('ok').onclick=()=>{
     add();
+    keep('theme',selTheme);keep('font',selFont);applyLook(selTheme,selFont);
     const n={title:$('s_title').value.trim(),members:people.join(', '),currency:$('s_currency').value.trim(),locale:$('s_locale').value,color:s.color};
     loading=true;ver++;$('box').close();toast('Saving…');
     send('saveSettings',[n,D.month],d=>{loading=false;D=d;draw();toast('Saved',1200)},e=>{loading=false;toast(e.message+' (tap to close)')});
@@ -298,7 +344,7 @@ function group(){
 }
 function draw(){
   if(!D)return;
-  document.title=cfg().title;document.documentElement.style.setProperty('--blue',cfg().color);
+  applyLook(load('theme','forest'),load('font','classic'));document.title=cfg().title;document.documentElement.style.setProperty('--blue',cfg().color);
   const [r,g,b]=[1,3,5].map(k=>parseInt(cfg().color.slice(k,k+2),16));
   document.documentElement.style.setProperty('--on',.299*r+.587*g+.114*b>140?'#17302d':'#ffffff');
   $('hide').innerHTML=`<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z${hidden?'M4 20L20 4':''}"/></svg>`;
