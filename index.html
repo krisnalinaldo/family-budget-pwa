@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta name="theme-color" content="#153a37"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>
+<!DOCTYPE html><html><head><meta name="theme-color" content="#153a37"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Family Budget"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>
 :root{--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#8a8a8e;--line:#e5e5ea;--fill:#e9e9ee;--blue:#007aff;--red:#ff3b30;--bar:#f9f9f9d9;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989f;--line:#38383a;--fill:#2c2c2e;--blue:#0a84ff;--red:#ff453a;--bar:#161616d9;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -18,7 +18,7 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;p
 nav button{flex:1;max-width:140px;background:none;padding:2px;font-size:11px;color:var(--mute)}nav .on{color:var(--blue)}
 nav svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
 dialog{border:0;border-radius:20px 20px 0 0;width:100%;max-width:480px;margin:auto auto 0;padding:20px 16px 28px;background:var(--card);color:var(--ink)}dialog::backdrop{background:#0006}dialog select{width:100%;margin-top:8px}
-#msg{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:var(--fill);padding:8px 16px;border-radius:20px;font-size:14px;z-index:2;box-shadow:0 4px 14px #0003}#msg:empty{display:none}
+#msg{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--fill);padding:8px 16px;border-radius:20px;font-size:14px;z-index:2;box-shadow:0 4px 14px #0003}#msg:empty{display:none}
 
 section{break-inside:avoid;display:flow-root}
 #msg{white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}#msg:empty{display:none}
@@ -59,7 +59,7 @@ body{background:radial-gradient(120% 70% at 80% 0%,#2f625b 0%,#1c4541 45%,#13333
 h1,h2,.big,dialog>b{font-family:ui-serif,"New York",Georgia,serif}
 h2{font-size:21px;text-transform:none;color:var(--ink);margin:24px 4px 2px;letter-spacing:0}
 .card{border:1px solid var(--line);border-radius:18px}
-dialog{background:#1d4945}dialog::backdrop{background:#04110fb3}#msg{background:#2b5a54}
+button,.item{-webkit-tap-highlight-color:transparent}dialog{background:#1d4945;padding-bottom:max(20px,env(safe-area-inset-bottom))}dialog::backdrop{background:#04110fb3}#msg{background:#2b5a54}
 .main,#add,.icons .on{background:var(--blue);color:#17302d}.icons .on .ico{stroke:#17302d}
 .seg .on{background:#ffffff26}.bar.green i{background:#8fd3b6}.bar.orange i{background:var(--blue)}
 .big{font-size:40px}.hero{padding:20px 18px}.ring{top:52px}
@@ -97,11 +97,7 @@ body{width:100%;touch-action:pan-y pinch-zoom}
 header{flex-wrap:wrap}.big{overflow-wrap:anywhere}
 @media(max-width:380px){h1{font-size:28px}.big{font-size:32px}.ring{width:52px;height:52px;margin-top:-26px}}
 dialog{overflow-x:hidden}
-/* iPhone can make Google's frame wider than the screen: size to the real screen instead */
-html.narrow body{width:var(--w);max-width:var(--w);margin:0}
-html.narrow nav{right:auto;width:calc(var(--w) - 20px)}
-html.narrow dialog{width:var(--w);max-width:var(--w);margin-left:0}
-html.narrow #msg{left:calc(var(--w) / 2);max-width:calc(var(--w) - 24px)}dialog input,dialog select{min-width:0;max-width:100%}
+dialog input,dialog select{min-width:0;max-width:100%}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -332,7 +328,6 @@ function draw(){
   }
   group();
   enhance();
-  $('view').insertAdjacentHTML('beforeend',`<small class="wide" style="text-align:center;margin-top:16px">Update 17 (iPhone safe area) · frame ${innerWidth} · screen ${screen.width}</small>`);
 }
 function next(){if(idle()&&!$('box').open){$('box').innerHTML=`<b>Start a new month?</b><small>Copies the latest month. Then tap any amount to change it.</small><button class="main full" onclick="call('newMonth')">Create</button><button class="link full" onclick="box.close()">Cancel</button>`;$('box').showModal()}}
 const cfg=()=>D?.settings||{currency:'',locale:undefined,members:''};
