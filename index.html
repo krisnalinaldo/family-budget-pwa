@@ -101,6 +101,9 @@ dialog input,dialog select{min-width:0;max-width:100%}
 
 #s_themes .dot{width:38px;height:38px;border-radius:50%;padding:0;border:2px solid var(--line)}
 #s_themes .dot.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--blue)}
+#s_bg_custom{width:38px;height:38px;margin:0;padding:0;border-radius:50%;cursor:pointer;-webkit-appearance:none;appearance:none;background:conic-gradient(#f66,#fc5,#6d8,#5cf,#a8f,#f66);border:2px solid var(--line)}
+#s_bg_custom::-webkit-color-swatch-wrapper{padding:0}#s_bg_custom::-webkit-color-swatch{opacity:0;border:0}#s_bg_custom::-moz-color-swatch{opacity:0}
+#s_bg_custom.on{background:none;border:2px solid var(--ink);padding:3px;box-shadow:0 0 0 2px var(--blue)}#s_bg_custom.on::-webkit-color-swatch{opacity:1;border-radius:50%}#s_bg_custom.on::-moz-color-swatch{opacity:1;border:0;border-radius:50%}
 #s_fonts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 #s_fonts button{padding:8px 12px;border-radius:12px;background:var(--fill);color:var(--ink);font-size:14px}
 #s_fonts button.on{background:var(--blue);color:var(--on,#17302d)}
@@ -112,6 +115,11 @@ body.light dialog{background:#ffffff;color:#142825}
 body.light dialog::backdrop{background:#0b1a1866}
 body.light .seg .on{background:#14282518}
 body.light .icons .on{background:var(--blue)}
+
+.item[data-n] b{font-size:15.5px;line-height:1.25}
+.item[data-n] small{font-size:12px;line-height:1.35;letter-spacing:-.1px}
+#ptr{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translate(-50%,-60px);padding:6px 14px;border-radius:16px;background:var(--fill);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:13px;color:var(--ink);z-index:5;opacity:0;pointer-events:none;transition:transform .15s,opacity .15s}
+#ptr.show{opacity:1}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -121,7 +129,7 @@ body.light .icons .on{background:var(--blue)}
 </head><body>
 <div id="auth" style="position:fixed;inset:0;z-index:100;background:#153a37;display:flex;align-items:center;justify-content:center;padding:24px">
 <div style="max-width:360px;width:100%;text-align:center"><img src="./icons/icon-192.png" width="80" height="80" alt=""><h1>Family Budget</h1><p>Sign in with your Google account to access your spreadsheet.</p><button class="main full" id="signin" onclick="signIn()">Sign in with Google</button><small id="authmsg" style="margin-top:12px"></small></div></div>
-<div id="msg" onclick="tapMsg(event)"></div>
+<div id="msg" onclick="tapMsg(event)"></div><div id="ptr">↓ Pull to refresh</div>
 <header><h1 id="title">Summary</h1><div><button id="set" class="link" onclick="prefs()" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M18.54 10.13L21.09 10.56L21.09 13.44L18.54 13.87L17.95 15.3L19.44 17.41L17.41 19.44L15.3 17.95L13.87 18.54L13.44 21.09L10.56 21.09L10.13 18.54L8.7 17.95L6.59 19.44L4.56 17.41L6.05 15.3L5.46 13.87L2.91 13.44L2.91 10.56L5.46 10.13L6.05 8.7L4.56 6.59L6.59 4.56L8.7 6.05L10.13 5.46L10.56 2.91L13.44 2.91L13.87 5.46L15.3 6.05L17.41 4.56L19.44 6.59L17.95 8.7z"/></svg></button><button id="hide" onclick="privacy()" aria-label="Hide amounts"></button><button id="add" aria-label="Add" onclick="D&&(tab==='invest'?invest(-1):entry())">+</button></div></header>
 <select id="month" onchange="call('getData',this.value)"></select>
 <main id="view"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
@@ -146,16 +154,29 @@ const FONTS={
   rounded:{label:'Rounded',body:'ui-rounded,"SF Pro Rounded",system-ui,sans-serif',head:'ui-rounded,"SF Pro Rounded",system-ui,sans-serif'},
   mono:{label:'Mono',body:'ui-monospace,"SF Mono",Menlo,monospace',head:'ui-monospace,"SF Mono",Menlo,monospace'}
 };
-function applyLook(tKey,fKey){
-  const t=THEMES[tKey]||THEMES.forest, f=FONTS[fKey]||FONTS.classic, root=document.documentElement.style;
+function customTheme(hex){
+  const c=/^#[0-9a-fA-F]{6}$/.test(hex)?hex:'#153a37';
+  const [r,g,b]=[1,3,5].map(k=>parseInt(c.slice(k,k+2),16));
+  const lum=.299*r+.587*g+.114*b;
+  const shift=(v,d)=>Math.max(0,Math.min(255,Math.round(v+d)));
+  const toHex=(x,y,z)=>'#'+[x,y,z].map(n=>n.toString(16).padStart(2,'0')).join('');
+  const top=toHex(shift(r,lum>150?14:28),shift(g,lum>150?14:28),shift(b,lum>150?14:28));
+  const bot=toHex(shift(r,lum>150?-14:-16),shift(g,lum>150?-14:-16),shift(b,lum>150?-14:-16));
+  if(lum>150)return {bg:`radial-gradient(120% 70% at 80% 0%,${top} 0%,${c} 50%,${bot} 100%) fixed ${c}`,flat:c,card:'#ffffffcc',fill:'#00000012',bar:`${c}e0`,ink:'#142825',mute:'#475955',line:'#0000001c',light:true};
+  return {bg:`radial-gradient(120% 70% at 80% 0%,${top} 0%,${c} 50%,${bot} 100%) fixed ${c}`,flat:c,card:'#ffffff12',fill:'#ffffff1a',bar:`${bot}d9`,ink:'#f5f7f6',mute:'#ffffffa6',line:'#ffffff20',light:false};
+}
+function applyLook(tKey,fKey,bgHex){
+  const t=tKey==='custom'?customTheme(bgHex??load('bgCustom','#153a37')):(THEMES[tKey]||THEMES.forest);
+  const f=FONTS[fKey]||FONTS.classic, root=document.documentElement.style;
   root.setProperty('--bg',t.flat);root.setProperty('--card',t.card);root.setProperty('--fill',t.fill);
   root.setProperty('--bar',t.bar);root.setProperty('--ink',t.ink);root.setProperty('--mute',t.mute);root.setProperty('--line',t.line);
   root.setProperty('--font-body',f.body);root.setProperty('--font-head',f.head);
   document.body.style.background=t.bg;
   document.body.classList.toggle('light',!!t.light);
   const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=t.flat;
+  const auth=document.getElementById('auth');if(auth)auth.style.background=t.bg;
 }
-applyLook(load('theme','forest'),load('font','classic'));
+applyLook(load('theme','forest'),load('font','classic'),load('bgCustom','#153a37'));
 
 let hidden=load('hidden',false), showAll=false, query='', undo=null;
 function privacy(){hidden=!hidden;keep('hidden',hidden);draw()}
@@ -252,7 +273,7 @@ const label=m=>new Date(m+'-01T12:00').toLocaleString('en',{month:'long',year:'n
 function invest(n){
   if(!D||(n>=0&&!idle()))return;
   const x=D.inv[n]||{name:'',amount:0};
-  $('box').innerHTML=`<b>${n<0?'New account':'Update balance'}</b><small>${label(D.month)}</small><input id="name" placeholder="Account, e.g. Savings account" value="${esc(x.name)}"><input id="amount" inputmode="numeric" placeholder="Current balance" value="${Math.round(x.amount)||''}" oninput="money(this)"><button class="main full" id="ok">Save</button>${n<0?'':'<button class="link full over" id="rm">Remove account</button>'}<button class="link full" onclick="box.close()">Cancel</button>`;
+  $('box').innerHTML=`<b>${n<0?'New account':'Update balance'}</b><small>${label(D.month)}</small><input id="name" placeholder="Account, e.g. Savings account" value="${esc(x.name)}"><input id="amount" inputmode="numeric" placeholder="Current balance" value="${Math.round(x.amount)||''}" oninput="money(this)"><button class="main full" id="ok">Save</button>${n<0?'':'<button class="link full over" id="rm">Remove account</button>'}<button class="link full" id="s_cancel">Cancel</button>`;
   money($('amount'));
   if(n>=0)$('rm').onclick=()=>confirmRemove(x.name,'deleteInvestment',{old:x.name,month:D.month});
   $('ok').onclick=()=>{if($('name').value.trim())call('saveInvestment',{month:D.month,old:x.name,name:$('name').value,amount:val('amount')})};
@@ -275,7 +296,7 @@ function numberStyles(saved){
 }
 function prefs(){
   if(!D||!idle())return;
-  const s={...cfg()}; let people=members(), selTheme=load('theme','forest'), selFont=load('font','classic');
+  const s={...cfg()}; let people=members(), selTheme=load('theme','forest'), selFont=load('font','classic'), selBg=load('bgCustom','#153a37');
   const group=t=>`<small class="group">${t}</small>`;
   $('box').innerHTML=`<b tabindex="-1" autofocus style="outline:none">Settings</b>
   ${group('App name')}<input id="s_title" value="${esc(s.title)}">
@@ -284,7 +305,7 @@ function prefs(){
   ${group('Currency')}<select id="s_all"></select><input id="s_currency" placeholder="Type your symbol" hidden value="${esc(s.currency)}">
   ${group('Number style')}<select id="s_locale">${numberStyles(s.locale)}</select>
   ${group('Accent colour')}<div class="colors"><div id="s_colors"></div><input type="color" id="s_custom" value="${esc(s.color)}" aria-label="Your own colour" title="Your own colour"></div><small>The rainbow circle lets you pick any colour.</small>
-  ${group('Background theme')}<div class="colors" id="s_themes"></div>
+  ${group('Background theme')}<div class="colors"><div id="s_themes" style="display:contents"></div><input type="color" id="s_bg_custom" value="${esc(selBg)}" aria-label="Custom background colour" title="Custom background colour"></div><small>The rainbow circle lets you pick any background colour.</small>
   ${group('Font')}<div id="s_fonts"></div>
   <div class="card preview"><small>Preview</small><div class="big" id="s_preview"></div></div>
   <button class="main full" id="ok">Save</button><button class="link full" onclick="box.close()">Cancel</button>`;
@@ -295,7 +316,8 @@ function prefs(){
     $('s_preview').textContent=$('s_currency').value+' '+(1234567).toLocaleString($('s_locale').value);
     $('s_preview').style.color=s.color;
     $('s_custom').className=['#e2b48f','#8fd3b6','#9cc9f5','#f2a7b8','#e8d27a','#c9b6f2'].includes(s.color)?'':'on';
-    $('s_themes').replaceChildren(...Object.entries(THEMES).map(([k,t])=>{const b=chip('',k===selTheme,()=>{selTheme=k;applyLook(selTheme,selFont);paint()},t.label);b.classList.add('dot');b.style.background=t.flat;b.title=t.label;return b}));
+    $('s_themes').replaceChildren(...Object.entries(THEMES).map(([k,t])=>{const b=chip('',k===selTheme,()=>{selTheme=k;applyLook(selTheme,selFont,selBg);paint()},t.label);b.classList.add('dot');b.style.background=t.flat;b.title=t.label;return b}));
+    $('s_bg_custom').className=selTheme==='custom'?'on':'';
     $('s_fonts').replaceChildren(...Object.entries(FONTS).map(([k,f])=>{const b=chip(f.label,k===selFont,()=>{selFont=k;applyLook(selTheme,selFont);paint()},f.label);b.style.fontFamily=f.body;return b}));
     $('s_preview').style.fontFamily=FONTS[selFont].head;
   };
@@ -315,18 +337,21 @@ function prefs(){
     };
   }catch(e){$('s_all').remove();$('s_currency').hidden=false}
   $('s_custom').oninput=()=>{s.color=$('s_custom').value;paint()};
+  $('s_bg_custom').oninput=()=>{selTheme='custom';selBg=$('s_bg_custom').value;applyLook(selTheme,selFont,selBg);paint()};
+  $('s_cancel').onclick=()=>{applyLook(load('theme','forest'),load('font','classic'),load('bgCustom','#153a37'));$('box').close()};
   $('s_add').onclick=add;$('s_new').onkeydown=e=>{if(e.key==='Enter')add()};
   $('s_currency').oninput=$('s_locale').onchange=paint;
   $('ok').onclick=()=>{
     add();
-    keep('theme',selTheme);keep('font',selFont);applyLook(selTheme,selFont);
+    keep('theme',selTheme);keep('font',selFont);keep('bgCustom',selBg);applyLook(selTheme,selFont,selBg);
     const n={title:$('s_title').value.trim(),members:people.join(', '),currency:$('s_currency').value.trim(),locale:$('s_locale').value,color:s.color};
     loading=true;ver++;$('box').close();toast('Saving…');
     send('saveSettings',[n,D.month],d=>{loading=false;D=d;draw();toast('Saved',1200)},e=>{loading=false;toast(e.message+' (tap to close)')});
   };
   paint();$('box').showModal();
 }
-function go(t){tab=t;draw();const v=$('view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter')}
+const buzz=()=>{try{navigator.vibrate?.(10)}catch(e){}};
+function go(t){buzz();tab=t;draw();const v=$('view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter')}
 function transfer(){
   if(members().length<2)return '';
   const net=members().map(n=>[n,D.items.reduce((s,i)=>s+(i.pic===n?(i.type==='Income'?i.planned:-i.planned):0),0)]);
@@ -395,7 +420,7 @@ function entry(cat,n){
   segment('type');segment('pic');$('box').showModal();
 }
 function cats(){$('cat').innerHTML=[...new Set([...D.items.filter(i=>i.type===$('type').value).map(i=>i.name),...D.tx.filter(t=>t.type===$('type').value).map(t=>t.cat),'Other'])].map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}
-function save(n){if(+val('amount')&&$('date').value){const e={type:$('type').value,amount:val('amount'),cat:$('cat').value,pic:$('pic').value,date:$('date').value,note:$('note').value};if(n>=0)call('editEntry',D.tx[n],e);else{keep('last',{pic:e.pic,cat:e.cat});call('addEntry',e)}}else $('amount').focus()}
+function save(n){if(+val('amount')&&$('date').value){buzz();const e={type:$('type').value,amount:val('amount'),cat:$('cat').value,pic:$('pic').value,date:$('date').value,note:$('note').value};if(n>=0)call('editEntry',D.tx[n],e);else{keep('last',{pic:e.pic,cat:e.cat});call('addEntry',e)}}else $('amount').focus()}
 function item(row,type){
   if(row&&!idle())return;
   const i=D.items.find(x=>x.row===row)||{type,name:'',pic:'',planned:0};
@@ -527,5 +552,23 @@ function sync(){
 }
 setInterval(sync,10000);
 document.addEventListener('visibilitychange',sync);
+
+(()=>{
+  let startY=null, pull=0;
+  const ptr=document.getElementById('ptr');
+  document.addEventListener('touchstart',e=>{
+    if(window.scrollY<=0&&!$('box').open&&hasSession()){startY=e.touches[0].clientY;pull=0;}else startY=null;
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(startY===null)return;
+    pull=e.touches[0].clientY-startY;
+    if(pull>24&&ptr){ptr.classList.add('show');ptr.style.transform=`translate(-50%,${Math.min(28,(pull-24)*0.35)}px)`;ptr.textContent=pull>72?'↻ Release to refresh':'↓ Pull to refresh';}
+  },{passive:true});
+  document.addEventListener('touchend',()=>{
+    if(startY!==null&&pull>72){buzz();toast('Refreshing…',1200);sync();}
+    if(ptr){ptr.classList.remove('show');ptr.style.transform='translate(-50%,-60px)';}
+    startY=null;pull=0;
+  },{passive:true});
+})();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
