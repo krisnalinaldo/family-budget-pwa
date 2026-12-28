@@ -113,6 +113,10 @@ dialog{background:var(--sheet);padding-bottom:calc(28px + env(safe-area-inset-bo
 button,.item,nav{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .card>.radar{margin:4px auto}input[hidden]{display:none}
 #terms small{margin-top:10px}#terms[hidden],#fundq[hidden]{display:none}
+.item[data-n]{display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
+.tag{font-size:12px;padding:3px 9px;border-radius:20px;background:var(--fill);color:var(--mute);overflow-wrap:anywhere}
+#fill{width:100%;margin-top:6px;padding:9px;font-size:14px;background:none;border:1px dashed var(--blue);color:var(--blue)}#fill:disabled{opacity:.6;border-color:var(--line);color:var(--mute)}#fill[hidden]{display:none}
 html{background:var(--bg)}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
@@ -148,7 +152,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
 let D, tab='home', ver=0, syncing=false;
 // Changes show on screen at once, then are saved to the sheet one by one
-const VERSION=17;
+const VERSION=18;
 const checkVersion=d=>{outdated=!!d&&d.version!==VERSION;if(outdated)toast(OLD)};
 let queue=[], running=false, loading=false;
 function toast(text,ms){$('msg').textContent=text;if(ms)setTimeout(()=>{if($('msg').textContent===text)$('msg').textContent=''},ms)}
@@ -446,7 +450,7 @@ function entry(cat,n){
     if(last.pic!==undefined)$('pic').value=last.pic;
     const c=cat||last.cat; if(c&&[...$('cat').options].some(o=>o.value===c))$('cat').value=c;
   }
-  segment('type');segment('pic');$('box').showModal();
+  segment('type');segment('pic');quickFill(n);$('box').showModal();
 }
 function cats(){$('cat').innerHTML=[...new Set([...D.items.filter(i=>i.type===$('type').value).map(i=>i.name),...D.tx.filter(t=>t.type===$('type').value).map(t=>t.cat),'Other'])].map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}
 function save(n){if(+val('amount')&&$('date').value){const e={type:$('type').value,amount:val('amount'),cat:$('cat').value,pic:$('pic').value,date:$('date').value,note:$('note').value};if(n>=0)call('editEntry',D.tx[n],e);else{keep('last',{pic:e.pic,cat:e.cat});call('addEntry',e)}}else $('amount').focus()}
@@ -528,6 +532,31 @@ function spentView(){
   $('box').scrollTop=0; // start at the total, not at the Done button
   requestAnimationFrame(()=>$('box').scrollTop=0);
 }
+// category tiles: show who is responsible
+function tiles(view){
+  view.querySelectorAll('.item[data-n]').forEach(el=>{
+    const who=[...new Set(D.items.filter(i=>i.type==='Expense'&&i.name===el.dataset.n).map(i=>i.pic).filter(Boolean))];
+    el.insertAdjacentHTML('beforeend',`<div class="foot"><span class="tag">${esc(who.join(', ')||'Shared')}</span></div>`);
+  });
+}
+// one tap fills in the budgeted (or planned income) amount, less what is already recorded
+function quickFill(n){
+  const button=document.createElement('button');button.type='button';button.id='fill';
+  $('amount').after(button);
+  const update=pickWho=>{
+    const type=$('type').value, name=$('cat').value, items=D.items.filter(i=>i.type===type&&i.name===name);
+    const planned=sum(items,'planned'), done=sum(D.tx.filter((t,k)=>k!==n&&t.type===type&&t.cat===name),'amount'), left=Math.round(planned-done);
+    button.hidden=!planned;button.disabled=left<=0;
+    button.textContent=left>0?`${done?'Remaining':type==='Income'?'Full planned':'Full budget'} · ${rp(left)}`:type==='Income'?'Already fully received':'Already fully paid';
+    button.onclick=()=>{$('amount').value=left;money($('amount'))};
+    const k=[...$('pic').options].findIndex(o=>o.value===items[0]?.pic);
+    if(pickWho&&items[0]?.pic&&k>=0)$('pic').nextElementSibling.children[k].click();
+  };
+  const fresh=!(n>=0);
+  $('cat').onchange=()=>update(fresh);
+  $('type').addEventListener('change',()=>update(fresh));
+  update(fresh);
+}
 function enhance(){
   const view=$('view'), scope=tab+D.month;
   view.querySelectorAll('[data-n],[data-cat]').forEach(el=>{
@@ -538,6 +567,7 @@ function enhance(){
   const rows=[...view.querySelectorAll('[data-k]')], before=keys[scope];
   if(before){const left=[...before];rows.forEach(r=>{const k=left.indexOf(r.dataset.k);k<0?r.classList.add('new'):left.splice(k,1)})}
   keys[scope]=rows.map(r=>r.dataset.k);
+  tiles(view);
   view.querySelectorAll('.bar i').forEach((i,n)=>{const row=i.closest('[data-n],[data-k]');glide(i,scope+'bar'+(row?.dataset.n??row?.dataset.k??n),parseFloat(i.style.width)||0,v=>i.style.width=v+'%')});
   const hero=view.querySelector('[data-used]');
   if(hero){
