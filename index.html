@@ -116,8 +116,11 @@ body.light .icons .on{background:var(--blue)}
 
 .item[data-n] b{font-size:15.5px;line-height:1.25}
 .item[data-n] small{font-size:12px;line-height:1.35;letter-spacing:-.1px}
-#ptr{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translate(-50%,-60px);padding:6px 14px;border-radius:16px;background:var(--fill);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:13px;color:var(--ink);z-index:5;opacity:0;pointer-events:none;transition:transform .15s,opacity .15s}
-#ptr.show{opacity:1}
+@media(max-width:819px){
+  body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(46px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent 0%,var(--bg) 60%);pointer-events:none;z-index:1}
+  nav{z-index:2}
+  #msg{z-index:4}
+}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -127,7 +130,7 @@ body.light .icons .on{background:var(--blue)}
 </head><body>
 <div id="auth" style="position:fixed;inset:0;z-index:100;background:#153a37;display:flex;align-items:center;justify-content:center;padding:24px">
 <div style="max-width:360px;width:100%;text-align:center"><img src="./icons/icon-192.png" width="80" height="80" alt=""><h1>Family Budget</h1><p>Sign in with your Google account to access your spreadsheet.</p><button class="main full" id="signin" onclick="signIn()">Sign in with Google</button><small id="authmsg" style="margin-top:12px"></small></div></div>
-<div id="msg" onclick="tapMsg(event)"></div><div id="ptr">↓ Pull to refresh</div>
+<div id="msg" onclick="tapMsg(event)"></div>
 <header><h1 id="title">Summary</h1><div><button id="set" class="link" onclick="prefs()" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M18.54 10.13L21.09 10.56L21.09 13.44L18.54 13.87L17.95 15.3L19.44 17.41L17.41 19.44L15.3 17.95L13.87 18.54L13.44 21.09L10.56 21.09L10.13 18.54L8.7 17.95L6.59 19.44L4.56 17.41L6.05 15.3L5.46 13.87L2.91 13.44L2.91 10.56L5.46 10.13L6.05 8.7L4.56 6.59L6.59 4.56L8.7 6.05L10.13 5.46L10.56 2.91L13.44 2.91L13.87 5.46L15.3 6.05L17.41 4.56L19.44 6.59L17.95 8.7z"/></svg></button><button id="hide" onclick="privacy()" aria-label="Hide amounts"></button><button id="add" aria-label="Add" onclick="D&&(tab==='invest'?invest(-1):entry())">+</button></div></header>
 <select id="month" onchange="call('getData',this.value)"></select>
 <main id="view"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
@@ -553,22 +556,5 @@ function sync(){
 setInterval(sync,10000);
 document.addEventListener('visibilitychange',sync);
 
-(()=>{
-  let startY=null, pull=0;
-  const ptr=document.getElementById('ptr');
-  document.addEventListener('touchstart',e=>{
-    if(window.scrollY<=0&&!$('box').open&&hasSession()){startY=e.touches[0].clientY;pull=0;}else startY=null;
-  },{passive:true});
-  document.addEventListener('touchmove',e=>{
-    if(startY===null)return;
-    pull=e.touches[0].clientY-startY;
-    if(pull>24&&ptr){ptr.classList.add('show');ptr.style.transform=`translate(-50%,${Math.min(28,(pull-24)*0.35)}px)`;ptr.textContent=pull>72?'↻ Release to refresh':'↓ Pull to refresh';}
-  },{passive:true});
-  document.addEventListener('touchend',()=>{
-    if(startY!==null&&pull>72){buzz();toast('Refreshing…',1200);sync();}
-    if(ptr){ptr.classList.remove('show');ptr.style.transform='translate(-50%,-60px)';}
-    startY=null;pull=0;
-  },{passive:true});
-})();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
