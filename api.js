@@ -2,6 +2,7 @@
 // Tokens stay in sessionStorage (cleared automatically when the app/tab closes)
 // so quick refreshes within Google's ~1-hour window don't force another sign-in.
 const SESSION_KEY = 'fb_session';
+const OAUTH_SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/script.external_request';
 let accessToken = '', expiresAt = 0, tokenClient;
 
 function saveSession(token, exp) {
@@ -40,7 +41,7 @@ function showAuth(message) {
 function signIn() {
   const msg = document.getElementById('authmsg');
   if (CONFIG.clientId.startsWith('PASTE') || CONFIG.deploymentId.startsWith('PASTE')) {
-    msg.textContent = 'Configure config.js first (see README).';
+    msg.textContent = 'Configure config.js first.';
     return;
   }
   if (!window.google?.accounts?.oauth2) {
@@ -49,7 +50,7 @@ function signIn() {
   }
   if (!tokenClient) tokenClient = google.accounts.oauth2.initTokenClient({
     client_id: CONFIG.clientId,
-    scope: 'https://www.googleapis.com/auth/spreadsheets',
+    scope: OAUTH_SCOPES,
     callback: resp => {
       if (resp.error || !resp.access_token) {
         msg.textContent = 'Sign-in was not completed.';
@@ -92,7 +93,6 @@ async function apiRun(fn, args) {
   if (!body.done || !body.response) throw new Error('No completed response from Google.');
   return body.response.result;
 }
-// Auto-restore an active session on reload within the same tab/app session
 window.addEventListener('DOMContentLoaded', () => {
   if (restoreSession()) {
     const el = document.getElementById('auth');
