@@ -127,7 +127,7 @@ html{background:var(--bg)}
 </head><body>
 <div id="auth" style="position:fixed;inset:0;z-index:100;background:var(--bg,#153a37);display:flex;align-items:center;justify-content:center;padding:24px"><div style="max-width:360px;width:100%;text-align:center"><img src="./icons/icon-192.png" width="80" height="80" alt=""><h1>Family Budget</h1><p>Sign in with your Google account to access your spreadsheet.</p><button class="main full" id="signin" onclick="signIn()">Sign in with Google</button><small id="authmsg" style="margin-top:12px"></small></div></div>
 <div id="msg" onclick="tapMsg(event)"></div>
-<header><h1 id="title">Summary</h1><div><button id="set" class="link" onclick="prefs()" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M18.54 10.13L21.09 10.56L21.09 13.44L18.54 13.87L17.95 15.3L19.44 17.41L17.41 19.44L15.3 17.95L13.87 18.54L13.44 21.09L10.56 21.09L10.13 18.54L8.7 17.95L6.59 19.44L4.56 17.41L6.05 15.3L5.46 13.87L2.91 13.44L2.91 10.56L5.46 10.13L6.05 8.7L4.56 6.59L6.59 4.56L8.7 6.05L10.13 5.46L10.56 2.91L13.44 2.91L13.87 5.46L15.3 6.05L17.41 4.56L19.44 6.59L17.95 8.7z"/></svg></button><button id="hide" onclick="privacy()" aria-label="Hide amounts"></button><button id="add" aria-label="Add" onclick="D&&(tab==='invest'?invest(-1):entry())">+</button></div></header>
+<header><h1 id="title">Summary</h1><div><button id="set" class="link" onclick="prefs()" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M18.54 10.13L21.09 10.56L21.09 13.44L18.54 13.87L17.95 15.3L19.44 17.41L17.41 19.44L15.3 17.95L13.87 18.54L13.44 21.09L10.56 21.09L10.13 18.54L8.7 17.95L6.59 19.44L4.56 17.41L6.05 15.3L5.46 13.87L2.91 13.44L2.91 10.56L5.46 10.13L6.05 8.7L4.56 6.59L6.59 4.56L8.7 6.05L10.13 5.46L10.56 2.91L13.44 2.91L13.87 5.46L15.3 6.05L17.41 4.56L19.44 6.59L17.95 8.7z"/></svg></button><button id="hide" onclick="privacy()" aria-label="Hide amounts"></button><button id="add" aria-label="Add" onclick="D&&(tab==='invest'?invest(-1):tab==='plan'?planAdd('Expense'):entry())">+</button></div></header>
 <select id="month" onchange="call('getData',this.value)"></select>
 <main id="view"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
 <nav><button id="home" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Summary</button><button id="plan" onclick="go('plan')"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Budget</button><button id="invest" onclick="go('invest')"><svg viewBox="0 0 24 24"><path d="M4 20V12M10 20V5M16 20v-6M22 20H2"/></svg>Investments</button></nav>
@@ -457,7 +457,7 @@ function save(n){if(+val('amount')&&$('date').value){const e={type:$('type').val
 function item(row,type){
   if(row&&!idle())return;
   const i=D.items.find(x=>x.row===row)||{type,name:'',pic:'',planned:0};
-  $('box').innerHTML=`<b>${row?'Edit':'Add'} ${i.type.toLowerCase()}</b><input id="name" placeholder="Name" value="${esc(i.name)}"><input id="planned" inputmode="numeric" value="${Math.round(i.planned)}" oninput="money(this)"><select id="pic">${pics(i.pic)}</select>${extra(i)}${row&&(i.usual||i.planned)?`<button class="full" id="skip">${i.usual?'Restore '+rp(i.usual):'Already paid / skip this month'}</button>`:''}<button class="main full" id="ok">Save</button>${row?'<button class="link full over" id="rm">Remove item</button>':''}<button class="link full" onclick="box.close()">Cancel</button>`;
+  $('box').innerHTML=`<b>${row?'Edit':'Add'} ${i.type.toLowerCase()}</b><input id="name" placeholder="Name" value="${esc(i.name)}"><input id="planned" placeholder="Amount" aria-label="Amount" inputmode="numeric" value="${Math.round(i.planned)}" oninput="money(this)"><select id="pic">${pics(i.pic)}</select>${extra(i)}${row&&(i.usual||i.planned)?`<button class="full" id="skip">${i.usual?'Restore '+rp(i.usual):'Already paid / skip this month'}</button>`:''}<button class="main full" id="ok">Save</button>${row?'<button class="link full over" id="rm">Remove item</button>':''}<button class="link full" onclick="box.close()">Cancel</button>`;
   money($('planned'));
   segment('pic');
   if(row&&(i.usual||i.planned))$('skip').onclick=()=>call('setSkip',{row,old:i.name,month:D.month,skip:!i.usual});
@@ -540,6 +540,15 @@ function tiles(view){
   });
 }
 // one tap fills in the budgeted (or planned income) amount, less what is already recorded
+// the + button on Budget adds a planned item, with an Expense / Income switch
+function planAdd(type,name='',planned=''){
+  item(0,type);
+  const seg=document.createElement('div');seg.className='seg';
+  ['Expense','Income'].forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.className=t===type?'on':'';
+    b.onclick=()=>{if(t!==type)planAdd(t,$('name').value,$('planned').value)};seg.append(b)});
+  $('name').before(seg);
+  $('name').value=name;$('planned').value=planned==='0'?'':planned;
+}
 function quickFill(n){
   const button=document.createElement('button');button.type='button';button.id='fill';
   $('amount').after(button);
