@@ -224,7 +224,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
 let D, tab='home', ver=0, syncing=false;
 // Changes show on screen at once, then are saved to the sheet one by one
-const VERSION=22;
+const VERSION=23;
 const checkVersion=d=>{outdated=!!d&&d.version!==VERSION;if(outdated)toast(OLD)};
 let queue=[], running=false, loading=false;
 function toast(text,ms){$('msg').textContent=text;if(ms)setTimeout(()=>{if($('msg').textContent===text)$('msg').textContent=''},ms)}
@@ -252,7 +252,7 @@ function call(fn,...a){
   if(fn==='getData'||fn==='newMonth'){
     if(queue.length){idle();if(D)$('month').value=D.month;return}
     loading=true;ver++;$('box').close();toast(fn==='newMonth'?'Creating month…':'Loading…');
-    send(fn,a,d=>{loading=false;D=d;toast('');draw();checkVersion(d);const left=load('pending',[]);if(left.length&&!queue.length){queue=left;toast('Saving your last changes…');pump()}},e=>{loading=false;toast(e.message+' (tap to close)')});
+    send(fn,a,d=>{loading=false;D=d;toast('');draw();checkVersion(d);setTimeout(refresh,0);const left=load('pending',[]);if(left.length&&!queue.length){queue=left;toast('Saving your last changes…');pump()}},e=>{loading=false;toast(e.message+' (tap to close)')});
     return;
   }
   if(outdated){$('box').close();toast(OLD);return}
@@ -322,22 +322,26 @@ function totalGain(){
 const HINTS={fund:['','Units you own'],deposit:['',''],bond:['',''],stock:['Ticker, e.g. IDX:BBCA or NASDAQ:AAPL','Number of shares (1 lot = 100)'],gold:['','Grams'],crypto:['Code, e.g. BTC or ETH','Amount of coins'],currency:['Code, e.g. USD or SGD','Amount held']};
 let priceInfo=null, stale=true;
 function priceNote(){
+  if(D.currentMonth&&D.month!==D.currentMonth)return 'Historical month. Select '+label(D.currentMonth)+' to refresh prices.';
+  if(pricing)return 'Checking investment prices…';
   if(!D.inv.some(x=>x.type))return 'Set an account’s type to update its value automatically.';
   if(!priceInfo||priceInfo.month!==D.month)return 'Automatic prices update for the current month.';
-  return `Prices checked ${priceInfo.time}. They can be delayed.${priceInfo.failed.length?' No price for: '+esc(priceInfo.failed.join(', ')):''}`;
+  return `Prices checked ${priceInfo.time}. They can be delayed.${priceInfo.failed.length?' No price for: '+esc(priceInfo.failed.map(n=>n+': '+(priceInfo.errors?.[n]||'Unavailable')).join('; ')):''}`;
 }
 let pricing=false;
-function refresh(){
+function refresh(force=false){
   if(!hasSession()||!D||tab!=='invest'||pricing||queue.length||loading||outdated||document.hidden||$('box').open||!D.inv.some(x=>x.type))return;
-  if(!stale&&priceInfo?.month===D.month&&Date.now()-priceInfo.at<600000)return;
-  pricing=true;const v=ver, month=D.month;
+  if(!force&&!stale&&priceInfo?.month===D.month&&Date.now()-priceInfo.at<600000)return;
+  if(D.currentMonth&&D.month!==D.currentMonth)return;
+  pricing=true;draw();const v=ver, month=D.month;
   send('refreshPrices',[month],d=>{
     pricing=false;
     if(v!==ver||queue.length||$('box').open||D.month!==month)return;
-    priceInfo={month,time:d.checked,failed:d.failed,prices:d.prices||{},at:Date.now()};stale=false;D=d;draw();
-  },e=>{pricing=false;toast('Prices not updated: '+e.message,4000)});
+    priceInfo={month,time:d.checked,failed:d.failed||[],errors:d.errors||{},prices:d.prices||{},at:Date.now()};stale=!!d.failed?.length;D=d;draw();
+  },e=>{pricing=false;stale=true;draw();toast('Prices not updated: '+e.message)});
 }
-setInterval(refresh,300000);
+setInterval(refresh,60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
 function invest(n){
   if(!D||(n>=0&&!idle()))return;
   const x=D.inv[n]||{name:'',amount:0};
@@ -537,7 +541,7 @@ function draw(){
   }else if(tab==='invest'){
     const total=sum(D.inv,'amount'), h=D.history, prev=h.length>1?h[h.length-2][1]:null, max=Math.max(1,...h.map(x=>x[1]));
     const bar=v=>`<div class="bar"><i style="width:${v}%"></i></div>`;
-    $('view').innerHTML=`<div class="card hero"><small>Total invested</small><div class="big" data-v="${total}">${rp(total)}</div>${prev===null?'':`<small class="${total<prev?'over':''}">${total<prev?'−':'+'}${rp(Math.abs(total-prev))} since last record, including money added</small>`}${D.invFrom&&D.invFrom!==D.month?`<small>Last updated ${label(D.invFrom)}</small>`:''}${totalGain()}<small>${priceNote()}</small></div>
+    $('view').innerHTML=`<div class="card hero"><small>Total invested</small><div class="big" data-v="${total}">${rp(total)}</div>${prev===null?'':`<small class="${total<prev?'over':''}">${total<prev?'−':'+'}${rp(Math.abs(total-prev))} since last record, including money added</small>`}${D.invFrom&&D.invFrom!==D.month?`<small>Last updated ${label(D.invFrom)}</small>`:''}${totalGain()}<small>${priceNote()}</small><button class="link" onclick="refresh(true)" ${pricing|| (D.currentMonth&&D.month!==D.currentMonth)?'disabled':''}>${pricing?'Checking…':'Refresh prices'}</button></div>
     ${donut(total)}<h2>Where it is</h2><div class="card">${D.inv.map((x,i)=>{const p=total?x.amount/total*100:0;return `<div class="item" style="display:block" data-r="v${esc(x.name)}" data-k="${esc(x.name)}" onclick="invest(${i})"><div class="item" style="padding:0"><span><i class="dot-key" style="background:${colour(i)}"></i>${esc(x.name)}<small>${p.toFixed(0)}% of total${describe(x)}</small></span><b>${rp(x.amount)}</b></div>${gainLine(x)}</div>`}).join('')||'<div class="item">No accounts yet. Tap + to add one.</div>'}</div>
     <h2>History</h2>${lineChart('wealth',D.history.map(x=>x[0]),[{name:'Total',colour:'var(--blue)',values:D.history.map(x=>x[1])}])}`;
   }else{
