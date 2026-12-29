@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta name="darkreader-lock"><meta name="color-scheme" content="light dark"><meta charset="utf-8"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141416"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+<!DOCTYPE html><html><head><meta name="darkreader-lock"><meta name="color-scheme" content="light dark"><meta charset="utf-8"><base target="_top"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 :root{--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#8a8a8e;--line:#e5e5ea;--fill:#e9e9ee;--blue:#007aff;--red:#ff3b30;--bar:#f9f9f9d9;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989f;--line:#38383a;--fill:#2c2c2e;--blue:#0a84ff;--red:#ff453a;--bar:#161616d9;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -145,10 +145,11 @@ body{background-color:var(--bg)}
 <script src="./api.js" defer></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head><body><div id="auth" style="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px">
-<div style="max-width:360px;width:100%;text-align:center"><img src="./icons/icon-192.png" width="80" height="80" alt=""><h1>Family Budget</h1><p>Sign in with your Google account to access your spreadsheet.</p><button class="main full" id="signin" onclick="signIn()">Sign in with Google</button><small id="authmsg" style="margin-top:12px"></small></div></div>
+<div style="max-width:360px;width:100%;text-align:center"><img src="./icons/icon-192.png" width="80" height="80" alt=""><h1>Family Budget</h1><p>Sign in with your Google account to access your spreadsheet.</p><button class="main full" id="signin" onclick="signIn()">Sign in with Google</button><small id="authmsg" style="margin-top:12px"></small><p><a href="https://script.google.com/macros/s/AKfycby7QU5gknL6hRgZFZqOzYooP_5hII8KZ-PFODZ948khxukB_8e3RPp796ZWnrIDiOG8/exec">Open original web app</a></p></div></div>
+
 
 <div id="msg" onclick="tapMsg(event)"></div>
-<header><h1 id="title">Summary</h1><div><button id="set" class="link" onclick="prefs()" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M18.54 10.13L21.09 10.56L21.09 13.44L18.54 13.87L17.95 15.3L19.44 17.41L17.41 19.44L15.3 17.95L13.87 18.54L13.44 21.09L10.56 21.09L10.13 18.54L8.7 17.95L6.59 19.44L4.56 17.41L6.05 15.3L5.46 13.87L2.91 13.44L2.91 10.56L5.46 10.13L6.05 8.7L4.56 6.59L6.59 4.56L8.7 6.05L10.13 5.46L10.56 2.91L13.44 2.91L13.87 5.46L15.3 6.05L17.41 4.56L19.44 6.59L17.95 8.7z"/></svg></button><button id="hide" onclick="privacy()" aria-label="Hide amounts"></button><button id="add" aria-label="Add" onclick="D&&(tab==='invest'?invest(-1):tab==='plan'?planAdd('Expense'):entry())">+</button></div></header>
+<header><h1 id="title">Summary</h1><div><button id="set" class="link" onclick="prefs()" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M18.54 10.13L21.09 10.56L21.09 13.44L18.54 13.87L17.95 15.3L19.44 17.41L17.41 19.44L15.3 17.95L13.87 18.54L13.44 21.09L10.56 21.09L10.13 18.54L8.7 17.95L6.59 19.44L4.56 17.41L6.05 15.3L5.46 13.87L2.91 13.44L2.91 10.56L5.46 10.13L6.05 8.7L4.56 6.59L6.59 4.56L8.7 6.05L10.13 5.46L10.56 2.91L13.44 2.91L13.87 5.46L15.3 6.05L17.41 4.56L19.44 6.59L17.95 8.7z"/></svg></button><button id="logout" class="link" onclick="signOut()" aria-label="Sign out">↪</button><button id="hide" onclick="privacy()" aria-label="Hide amounts"></button><button id="add" aria-label="Add" onclick="D&&(tab==='invest'?invest(-1):tab==='plan'?planAdd('Expense'):entry())">+</button></div></header>
 <select id="month" onchange="call('getData',this.value)"></select>
 <main id="view"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
 <nav><button id="home" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Summary</button><button id="plan" onclick="go('plan')"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Budget</button><button id="invest" onclick="go('invest')"><svg viewBox="0 0 24 24"><path d="M4 20V12M10 20V5M16 20v-6M22 20H2"/></svg>Investments</button></nav>
@@ -225,7 +226,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
 let D, tab='home', ver=0, syncing=false;
 // Changes show on screen at once, then are saved to the sheet one by one
-const VERSION=24;
+const VERSION=25;
 const checkVersion=d=>{outdated=!!d&&d.version!==VERSION;if(outdated)toast(OLD)};
 let queue=[], running=false, loading=false;
 function toast(text,ms){$('msg').textContent=text;if(ms)setTimeout(()=>{if($('msg').textContent===text)$('msg').textContent=''},ms)}
@@ -281,13 +282,12 @@ function pump(){
     if(!d)return fail('No reply from Google');
     tries=0;queue.shift();keep('pending',queue);
     if(queue.length)return pump();
-    D=d;draw();if(/Investment/.test(op.fn)){stale=true;lastAttempt=0;draw();setTimeout(refresh,300)}if(!undo)toast('Saved',1200);else $('msg').innerHTML='Deleted and saved<u>Undo</u>';checkVersion(d);
+    D=d;draw();if(/Investment/.test(op.fn)){stale=true;setTimeout(refresh,300)}if(!undo)toast('Saved',1200);else $('msg').innerHTML='Deleted and saved<u>Undo</u>';checkVersion(d);
   };
   const no=e=>{if(end())fail(e.message||String(e))};
   const fail=why=>{
     running=false;
-    if(!hasSession()){stuck=why;banner();return;}
-    if(why!==OLD&&++tries<3){toast('Retrying…');setTimeout(pump,2000*tries);return}
+    if(hasSession()&&why!==OLD&&++tries<3){toast('Retrying…');setTimeout(pump,2000*tries);return}
     stuck=why;undo=null;banner();
   };
   const timer=setTimeout(()=>no(new Error('No reply from Google')),30000);
@@ -306,47 +306,40 @@ const isRate=k=>k==='deposit'||k==='bond';
 function describe(x){
   if(!x.type)return '';
   if(isRate(x.type))return ` · ${esc((x.symbol||'').split('|')[0])}% a year · interest ${rp(Math.max(0,x.amount-x.units))}`;
-  const p=verified(x)&&priceInfo?.month===D.month&&priceInfo.prices[x.name];
+  const p=priceInfo?.month===D.month&&priceInfo.prices[x.name];
   return ` · ${x.units} ${x.type==='gold'?'g gold':x.type==='fund'?'units':esc(x.symbol)}${p?` × ${hidden?'••••':p.price.toLocaleString(cfg().locale,{maximumFractionDigits:2})}${p.date?' on '+short(p.date):''}`:''}`;
 }
 const paidFor=x=>isRate(x.type)?x.units:x.cost||0;
 const signed=v=>(v<0?'−':'+')+rp(Math.abs(v));
-const quoteSignature=x=>JSON.stringify([x.type,x.symbol,x.units,x.amount]);
-function verified(x){return !x.type || (D.month!==D.currentMonth ? D.invFrom===D.month : priceInfo?.month===D.month && !stale && priceInfo.updated.includes(x.name)&&priceInfo.signature[x.name]===quoteSignature(x));}
 function gainLine(x){
-  const paid=paidFor(x);if(!(paid>0))return '';
-  if(!verified(x))return '<small>Gain/loss unavailable · price not verified</small>';
+  const paid=paidFor(x);if(!paid)return '';
   const g=x.amount-paid;
   return `<div class="gain ${g<0?'over':'up'}">${signed(g)} (${(g/paid*100).toFixed(1)}%) on ${rp(paid)} paid</div>`;
 }
 function totalGain(){
-  const list=D.inv.filter(x=>paidFor(x)>0&&verified(x));if(!list.length)return D.inv.some(x=>paidFor(x)>0)?'<small>Gain/loss unavailable until prices are checked</small>':'';
+  const list=D.inv.filter(x=>paidFor(x));if(!list.length)return '';
   const paid=list.reduce((s,x)=>s+paidFor(x),0), g=sum(list,'amount')-paid;
-  return `<small class="${g<0?'over':'up'}">${g<0?'Loss':'Gain'} ${signed(g)} (${(g/paid*100).toFixed(1)}%)${list.length<D.inv.length?' on verified accounts with a paid amount':''}</small>`;
+  return `<small class="${g<0?'over':'up'}">${g<0?'Loss':'Gain'} ${signed(g)} (${(g/paid*100).toFixed(1)}%)${list.length<D.inv.filter(x=>x.amount).length?' on accounts with a paid amount':''}</small>`;
 }
 const HINTS={fund:['','Units you own'],deposit:['',''],bond:['',''],stock:['Ticker, e.g. IDX:BBCA or NASDAQ:AAPL','Number of shares (1 lot = 100)'],gold:['','Grams'],crypto:['Code, e.g. BTC or ETH','Amount of coins'],currency:['Code, e.g. USD or SGD','Amount held']};
 let priceInfo=null, stale=true;
 function priceNote(){
-  if(D.currentMonth&&D.month!==D.currentMonth)return 'Historical month. Select '+label(D.currentMonth)+' to see current prices.';
-  if(pricing)return 'Checking investment prices…';
   if(!D.inv.some(x=>x.type))return 'Set an account’s type to update its value automatically.';
-  if(stale||!priceInfo||priceInfo.month!==D.month)return 'Showing last saved values until automatic price check succeeds.';
-  return `Prices checked ${priceInfo.time}. Last saved values may be delayed.${priceInfo.failed.length?' No price for: '+esc(priceInfo.failed.map(n=>n+': '+(priceInfo.errors?.[n]||'Unavailable')).join('; ')):''}`;
+  if(!priceInfo||priceInfo.month!==D.month)return 'Automatic prices update for the current month.';
+  return `Prices checked ${priceInfo.time}. They can be delayed.${priceInfo.failed.length?' No price for: '+esc(priceInfo.failed.join(', ')):''}`;
 }
-let pricing=false,lastAttempt=0;
+let pricing=false;
 function refresh(){
-  if(!hasSession()||!D||pricing||syncing||queue.length||loading||outdated||document.hidden||$('box').open)return;
-  if(!stale&&priceInfo?.month===D.currentMonth&&Date.now()-priceInfo.at<(priceInfo.failed.length?120000:300000))return;
-  if(Date.now()-lastAttempt<60000)return;
-  lastAttempt=Date.now();pricing=true;if(tab==='invest')draw();const v=ver, month=D.currentMonth||D.month, viewed=D.month;
+  if(!hasSession()||!D||tab!=='invest'||pricing||syncing||queue.length||loading||outdated||document.hidden||$('box').open||!D.inv.some(x=>x.type))return;
+  if(!stale&&priceInfo?.month===D.month&&Date.now()-priceInfo.at<600000)return;
+  pricing=true;const v=ver, month=D.month;
   send('refreshPrices',[month],d=>{
     pricing=false;
-    if(v!==ver||queue.length||$('box').open||D.month!==viewed){stale=true;lastAttempt=0;return;}
-    checkVersion(d);priceInfo={month,time:d.checked,failed:d.failed||[],errors:d.errors||{},prices:d.prices||{},updated:d.updated||[],signature:Object.fromEntries(d.inv.map(x=>[x.name,quoteSignature(x)])),at:Date.now()};stale=false;if(viewed===month){D=d;draw();}else if(tab==='invest')draw();
-  },e=>{pricing=false;stale=true;draw();toast('Prices not updated: '+e.message)});
+    if(v!==ver||queue.length||$('box').open||D.month!==month)return;
+    priceInfo={month,time:d.checked,failed:d.failed,prices:d.prices||{},at:Date.now()};stale=false;D=d;draw();
+  },e=>{pricing=false;toast('Prices not updated: '+e.message,4000)});
 }
-setInterval(refresh,60000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
+setInterval(refresh,300000);
 function invest(n){
   if(!D||(n>=0&&!idle()))return;
   const x=D.inv[n]||{name:'',amount:0};
@@ -757,12 +750,11 @@ function sync(){
   send('getData',[D.month],d=>{
     syncing=false;
     if(v!==ver||queue.length||$('box').open||JSON.stringify(d)===JSON.stringify(D))return;
-    if(d.currentMonth===d.month&&d.inv.some(x=>x.type&&priceInfo?.signature?.[x.name]!==quoteSignature(x))){stale=true;lastAttempt=0;}
     D=d;draw();
   },()=>{syncing=false});
 }
 setInterval(sync,30000);
-document.addEventListener('visibilitychange',sync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();setTimeout(refresh,1500)}});
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
