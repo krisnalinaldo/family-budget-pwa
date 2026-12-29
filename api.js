@@ -1,13 +1,21 @@
 // Short-lived OAuth token persists across reloads until expiration; never cached by service worker.
-let accessToken='', expiresAt=0, tokenClient, signing=false;
-const sessionKey='family-budget-oauth-v25:'+CONFIG.clientId;
+let accessToken='', expiresAt=0, tokenClient, signing=false, expiryTimer;
+const sessionKey='family-budget-oauth-v26:'+CONFIG.clientId;
+// Remove tokens left in persistent storage by v25; do not migrate them.
+try{localStorage.removeItem('family-budget-oauth-v25:'+CONFIG.clientId)}catch(e){}
 function hasSession(){return !!accessToken && Date.now()<expiresAt;}
-function clearSession(){accessToken='';expiresAt=0;try{localStorage.removeItem(sessionKey)}catch(e){}}
+function clearSession(){clearTimeout(expiryTimer);accessToken='';expiresAt=0;try{sessionStorage.removeItem(sessionKey)}catch(e){}}
+function checkExpiry(){if(accessToken&&!hasSession()){clearSession();showAuth('Session expired. Continue with Google.');}}
+function scheduleExpiry(){clearTimeout(expiryTimer);expiryTimer=setTimeout(checkExpiry,Math.max(0,expiresAt-Date.now()));}
+window.addEventListener('pageshow',checkExpiry);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkExpiry();});
 function showAuth(message){
   const auth=document.getElementById('auth');auth.style.display='flex';
+  document.getElementById('authcontent').style.visibility='visible';
   document.getElementById('authmsg').textContent=message||'Sign in to continue.';
 }
 function resumeApp(){
+  scheduleExpiry();
   document.getElementById('auth').style.display='none';
   if(typeof queue!=='undefined'&&queue.length){stuck='';tries=0;toast('Saving…');pump();}
   else call('getData');
@@ -25,7 +33,7 @@ function signIn(){
       signing=false;
       if(resp.error||!resp.access_token){msg.textContent='Sign-in was not completed.';return;}
       accessToken=resp.access_token;expiresAt=Date.now()+Math.max(0,Number(resp.expires_in)-30)*1000;
-      try{localStorage.setItem(sessionKey,JSON.stringify({accessToken,expiresAt}));}catch(e){}
+      try{sessionStorage.setItem(sessionKey,JSON.stringify({accessToken,expiresAt}));}catch(e){}
       resumeApp();
     },error_callback:()=>{signing=false;msg.textContent='Sign-in popup was closed or could not open. Try again.';}
   });
@@ -46,6 +54,5 @@ async function apiRun(fn,args){
   if(!body.done||!body.response)throw new Error('No completed response from Google.');
   return body.response.result;
 }
-function signOut(){if(typeof queue!=='undefined'&&(queue.length||running)){toast('Wait until changes are saved.');return;}clearSession();location.reload();}
-try{const saved=JSON.parse(localStorage.getItem(sessionKey)||'null');if(saved){accessToken=saved.accessToken;expiresAt=saved.expiresAt;}}catch(e){}
-if(hasSession())resumeApp();else clearSession();
+try{const saved=JSON.parse(sessionStorage.getItem(sessionKey)||'null');if(saved&&typeof saved.accessToken==='string'&&Number.isFinite(saved.expiresAt)){accessToken=saved.accessToken;expiresAt=saved.expiresAt;}}catch(e){}
+if(hasSession())resumeApp();else{clearSession();showAuth('Sign in to continue.');}
