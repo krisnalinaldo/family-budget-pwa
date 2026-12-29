@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta name="darkreader-lock"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Family Budget"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>
+<!DOCTYPE html><html><head><meta name="darkreader-lock"><meta name="color-scheme" content="light dark"><meta charset="utf-8"><meta name="theme-color" content="#153a37"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 :root{--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#8a8a8e;--line:#e5e5ea;--fill:#e9e9ee;--blue:#007aff;--red:#ff3b30;--bar:#f9f9f9d9;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989f;--line:#38383a;--fill:#2c2c2e;--blue:#0a84ff;--red:#ff453a;--bar:#161616d9;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -69,7 +69,7 @@ dialog{background:#1d4945}dialog::backdrop{background:#04110fb3}#msg{background:
 .card>.item[data-n]{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:14px;min-width:0}
 .item[data-n] .item{display:block}.item[data-n] b .ico{display:block;width:30px;height:30px;margin:0 0 10px;stroke-width:1.4}
 .item[data-n] b{display:block;overflow-wrap:anywhere}
-@media(max-width:819px){nav{left:10px;right:10px;bottom:max(18px,env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:24px;padding:8px 0;z-index:2}body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(46px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent 0%,var(--bg) 60%);pointer-events:none;z-index:1}#msg{z-index:4}}
+@media(max-width:819px){nav{left:10px;right:10px;bottom:max(8px,env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:24px;padding:8px 0}}
 .radar{display:block;width:100%;max-width:420px;margin:8px auto}.radar .web{fill:none;stroke:var(--line)}.radar .shape{fill:var(--blue);fill-opacity:.2;stroke:var(--blue);stroke-width:1.5;stroke-linejoin:round}
 .radar text{fill:var(--ink);font-size:13px;font-weight:600;text-anchor:middle}.radar .name{fill:var(--mute);font-size:12px;font-weight:400}.radar .ico{margin:0;stroke-width:1.4}
 dialog{max-height:92vh}
@@ -138,15 +138,14 @@ button,.item,nav{-webkit-tap-highlight-color:transparent;touch-action:manipulati
 body{background-color:var(--bg)}
 #view{display:flex;flex-direction:column}#view .col{display:contents}
 @media(min-width:820px){#view{display:grid}#view .col{display:block}}
-html{background:var(--bg)}
-</style>
-<link rel="manifest" href="./manifest.webmanifest">
+</style><link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <script src="./config.js"></script>
 <script src="./api.js" defer></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-</head><body>
-<div id="auth" style="position:fixed;inset:0;z-index:100;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:24px"><div style="max-width:360px;width:100%;text-align:center"><img src="./icons/icon-192.png" width="80" height="80" alt=""><h1>Family Budget</h1><p>Sign in with your Google account to access your spreadsheet.</p><button class="main full" id="signin" onclick="signIn()">Sign in with Google</button><small id="authmsg" style="margin-top:12px"></small></div></div>
+</head><body><div id="auth" style="position:fixed;inset:0;z-index:10000;color:#fff;background:#153a37;display:flex;align-items:center;justify-content:center;padding:24px">
+<div style="max-width:360px;width:100%;text-align:center"><img src="./icons/icon-192.png" width="80" height="80" alt=""><h1>Family Budget</h1><p>Sign in with your Google account to access your spreadsheet.</p><button class="main full" id="signin" onclick="signIn()">Sign in with Google</button><small id="authmsg" style="margin-top:12px"></small></div></div>
+
 <div id="msg" onclick="tapMsg(event)"></div>
 <header><h1 id="title">Summary</h1><div><button id="set" class="link" onclick="prefs()" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M18.54 10.13L21.09 10.56L21.09 13.44L18.54 13.87L17.95 15.3L19.44 17.41L17.41 19.44L15.3 17.95L13.87 18.54L13.44 21.09L10.56 21.09L10.13 18.54L8.7 17.95L6.59 19.44L4.56 17.41L6.05 15.3L5.46 13.87L2.91 13.44L2.91 10.56L5.46 10.13L6.05 8.7L4.56 6.59L6.59 4.56L8.7 6.05L10.13 5.46L10.56 2.91L13.44 2.91L13.87 5.46L15.3 6.05L17.41 4.56L19.44 6.59L17.95 8.7z"/></svg></button><button id="hide" onclick="privacy()" aria-label="Hide amounts"></button><button id="add" aria-label="Add" onclick="D&&(tab==='invest'?invest(-1):tab==='plan'?planAdd('Expense'):entry())">+</button></div></header>
 <select id="month" onchange="call('getData',this.value)"></select>
@@ -248,7 +247,7 @@ function preview(fn,[x,y]){
   if(fn==='deleteInvestment'&&D.inv.length>1){D.inv=D.inv.filter(v=>v.name!==x.old);D.invFrom=D.month}
 }
 function call(fn,...a){
-  if(!hasSession()){showAuth();return}
+  if(!hasSession()){showAuth('Sign in to continue.');return}
   if(loading){toast('One moment, still loading',1500);return}
   if(fn==='getData'||fn==='newMonth'){
     if(queue.length){idle();if(D)$('month').value=D.month;return}
@@ -260,9 +259,8 @@ function call(fn,...a){
   ver++;queue.push({id:Date.now()+'-'+Math.random().toString(36).slice(2),fn,args:a,month:D.month});keep('pending',queue);
   const key={deleteEntry:'e'+a[0]?.row,deleteItem:'i'+a[0]?.row,deleteInvestment:'v'+a[0]?.old}[fn];
   const gone=key&&[...document.querySelectorAll('[data-r]')].find(n=>n.dataset.r===key);
-  try{preview(fn,a)}catch(err){console.error(err)}
-  $('box').close();
-  try{if(gone){gone.classList.add('gone');setTimeout(()=>{try{draw()}catch(e){console.error(e)}},320)}else draw()}catch(err){console.error(err)}
+  preview(fn,a);$('box').close();
+  if(gone){gone.classList.add('gone');setTimeout(draw,320)}else draw();
   undo=null;
   if(fn==='deleteEntry'){const t=a[0],u=undo={date:t.iso,type:t.type,cat:t.cat,amount:t.amount,pic:t.pic,note:t.note};
     $('msg').innerHTML='Deleted<u>Undo</u>';setTimeout(()=>{if(undo===u){undo=null;toast('')}},6000)}
