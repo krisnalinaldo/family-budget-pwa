@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta name="darkreader-lock"><meta name="color-scheme" content="light dark"><meta charset="utf-8"><meta name="theme-color" content="#153a37"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+<!DOCTYPE html><html><head><meta name="darkreader-lock"><meta name="color-scheme" content="light dark"><meta charset="utf-8"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141416"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 :root{--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#8a8a8e;--line:#e5e5ea;--fill:#e9e9ee;--blue:#007aff;--red:#ff3b30;--bar:#f9f9f9d9;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989f;--line:#38383a;--fill:#2c2c2e;--blue:#0a84ff;--red:#ff453a;--bar:#161616d9;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -138,12 +138,13 @@ button,.item,nav{-webkit-tap-highlight-color:transparent;touch-action:manipulati
 body{background-color:var(--bg)}
 #view{display:flex;flex-direction:column}#view .col{display:contents}
 @media(min-width:820px){#view{display:grid}#view .col{display:block}}
+#auth{background:#f2f2f7;color:#202124;color-scheme:light}#auth small{color:#60636a}#auth .main{background:#303136;color:#fff} @media(prefers-color-scheme:dark){#auth{background:#141416;color:#f2f2f7;color-scheme:dark}#auth small{color:#b0b0b6}#auth .main{background:#e0e0e5;color:#151518}}
 </style><link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <script src="./config.js"></script>
 <script src="./api.js" defer></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-</head><body><div id="auth" style="position:fixed;inset:0;z-index:10000;color:#fff;background:#153a37;display:flex;align-items:center;justify-content:center;padding:24px">
+</head><body><div id="auth" style="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px">
 <div style="max-width:360px;width:100%;text-align:center"><img src="./icons/icon-192.png" width="80" height="80" alt=""><h1>Family Budget</h1><p>Sign in with your Google account to access your spreadsheet.</p><button class="main full" id="signin" onclick="signIn()">Sign in with Google</button><small id="authmsg" style="margin-top:12px"></small></div></div>
 
 <div id="msg" onclick="tapMsg(event)"></div>
@@ -224,7 +225,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
 let D, tab='home', ver=0, syncing=false;
 // Changes show on screen at once, then are saved to the sheet one by one
-const VERSION=23;
+const VERSION=24;
 const checkVersion=d=>{outdated=!!d&&d.version!==VERSION;if(outdated)toast(OLD)};
 let queue=[], running=false, loading=false;
 function toast(text,ms){$('msg').textContent=text;if(ms)setTimeout(()=>{if($('msg').textContent===text)$('msg').textContent=''},ms)}
@@ -247,7 +248,7 @@ function preview(fn,[x,y]){
   if(fn==='deleteInvestment'&&D.inv.length>1){D.inv=D.inv.filter(v=>v.name!==x.old);D.invFrom=D.month}
 }
 function call(fn,...a){
-  if(!hasSession()){showAuth('Sign in to continue.');return}
+  if(!hasSession()){showAuth('Continue with Google to reconnect.');return}
   if(loading){toast('One moment, still loading',1500);return}
   if(fn==='getData'||fn==='newMonth'){
     if(queue.length){idle();if(D)$('month').value=D.month;return}
@@ -280,11 +281,12 @@ function pump(){
     if(!d)return fail('No reply from Google');
     tries=0;queue.shift();keep('pending',queue);
     if(queue.length)return pump();
-    D=d;draw();if(/Investment/.test(op.fn)){stale=true;setTimeout(refresh,300)}if(!undo)toast('Saved',1200);else $('msg').innerHTML='Deleted and saved<u>Undo</u>';checkVersion(d);
+    D=d;draw();if(/Investment/.test(op.fn)){stale=true;lastAttempt=0;draw();setTimeout(refresh,300)}if(!undo)toast('Saved',1200);else $('msg').innerHTML='Deleted and saved<u>Undo</u>';checkVersion(d);
   };
   const no=e=>{if(end())fail(e.message||String(e))};
   const fail=why=>{
     running=false;
+    if(!hasSession()){stuck=why;banner();return;}
     if(why!==OLD&&++tries<3){toast('Retrying…');setTimeout(pump,2000*tries);return}
     stuck=why;undo=null;banner();
   };
@@ -304,40 +306,43 @@ const isRate=k=>k==='deposit'||k==='bond';
 function describe(x){
   if(!x.type)return '';
   if(isRate(x.type))return ` · ${esc((x.symbol||'').split('|')[0])}% a year · interest ${rp(Math.max(0,x.amount-x.units))}`;
-  const p=priceInfo?.month===D.month&&priceInfo.prices[x.name];
+  const p=verified(x)&&priceInfo?.month===D.month&&priceInfo.prices[x.name];
   return ` · ${x.units} ${x.type==='gold'?'g gold':x.type==='fund'?'units':esc(x.symbol)}${p?` × ${hidden?'••••':p.price.toLocaleString(cfg().locale,{maximumFractionDigits:2})}${p.date?' on '+short(p.date):''}`:''}`;
 }
 const paidFor=x=>isRate(x.type)?x.units:x.cost||0;
 const signed=v=>(v<0?'−':'+')+rp(Math.abs(v));
+const quoteSignature=x=>JSON.stringify([x.type,x.symbol,x.units,x.amount]);
+function verified(x){return !x.type || (D.month!==D.currentMonth ? D.invFrom===D.month : priceInfo?.month===D.month && !stale && priceInfo.updated.includes(x.name)&&priceInfo.signature[x.name]===quoteSignature(x));}
 function gainLine(x){
-  const paid=paidFor(x);if(!paid)return '';
+  const paid=paidFor(x);if(!(paid>0))return '';
+  if(!verified(x))return '<small>Gain/loss unavailable · price not verified</small>';
   const g=x.amount-paid;
   return `<div class="gain ${g<0?'over':'up'}">${signed(g)} (${(g/paid*100).toFixed(1)}%) on ${rp(paid)} paid</div>`;
 }
 function totalGain(){
-  const list=D.inv.filter(x=>paidFor(x));if(!list.length)return '';
+  const list=D.inv.filter(x=>paidFor(x)>0&&verified(x));if(!list.length)return D.inv.some(x=>paidFor(x)>0)?'<small>Gain/loss unavailable until prices are checked</small>':'';
   const paid=list.reduce((s,x)=>s+paidFor(x),0), g=sum(list,'amount')-paid;
-  return `<small class="${g<0?'over':'up'}">${g<0?'Loss':'Gain'} ${signed(g)} (${(g/paid*100).toFixed(1)}%)${list.length<D.inv.filter(x=>x.amount).length?' on accounts with a paid amount':''}</small>`;
+  return `<small class="${g<0?'over':'up'}">${g<0?'Loss':'Gain'} ${signed(g)} (${(g/paid*100).toFixed(1)}%)${list.length<D.inv.length?' on verified accounts with a paid amount':''}</small>`;
 }
 const HINTS={fund:['','Units you own'],deposit:['',''],bond:['',''],stock:['Ticker, e.g. IDX:BBCA or NASDAQ:AAPL','Number of shares (1 lot = 100)'],gold:['','Grams'],crypto:['Code, e.g. BTC or ETH','Amount of coins'],currency:['Code, e.g. USD or SGD','Amount held']};
 let priceInfo=null, stale=true;
 function priceNote(){
-  if(D.currentMonth&&D.month!==D.currentMonth)return 'Historical month. Select '+label(D.currentMonth)+' to refresh prices.';
+  if(D.currentMonth&&D.month!==D.currentMonth)return 'Historical month. Select '+label(D.currentMonth)+' to see current prices.';
   if(pricing)return 'Checking investment prices…';
   if(!D.inv.some(x=>x.type))return 'Set an account’s type to update its value automatically.';
-  if(!priceInfo||priceInfo.month!==D.month)return 'Automatic prices update for the current month.';
-  return `Prices checked ${priceInfo.time}. They can be delayed.${priceInfo.failed.length?' No price for: '+esc(priceInfo.failed.map(n=>n+': '+(priceInfo.errors?.[n]||'Unavailable')).join('; ')):''}`;
+  if(stale||!priceInfo||priceInfo.month!==D.month)return 'Showing last saved values until automatic price check succeeds.';
+  return `Prices checked ${priceInfo.time}. Last saved values may be delayed.${priceInfo.failed.length?' No price for: '+esc(priceInfo.failed.map(n=>n+': '+(priceInfo.errors?.[n]||'Unavailable')).join('; ')):''}`;
 }
-let pricing=false;
-function refresh(force=false){
-  if(!hasSession()||!D||tab!=='invest'||pricing||queue.length||loading||outdated||document.hidden||$('box').open||!D.inv.some(x=>x.type))return;
-  if(!force&&!stale&&priceInfo?.month===D.month&&Date.now()-priceInfo.at<600000)return;
-  if(D.currentMonth&&D.month!==D.currentMonth)return;
-  pricing=true;draw();const v=ver, month=D.month;
+let pricing=false,lastAttempt=0;
+function refresh(){
+  if(!hasSession()||!D||pricing||syncing||queue.length||loading||outdated||document.hidden||$('box').open)return;
+  if(!stale&&priceInfo?.month===D.currentMonth&&Date.now()-priceInfo.at<(priceInfo.failed.length?120000:300000))return;
+  if(Date.now()-lastAttempt<60000)return;
+  lastAttempt=Date.now();pricing=true;if(tab==='invest')draw();const v=ver, month=D.currentMonth||D.month, viewed=D.month;
   send('refreshPrices',[month],d=>{
     pricing=false;
-    if(v!==ver||queue.length||$('box').open||D.month!==month)return;
-    priceInfo={month,time:d.checked,failed:d.failed||[],errors:d.errors||{},prices:d.prices||{},at:Date.now()};stale=!!d.failed?.length;D=d;draw();
+    if(v!==ver||queue.length||$('box').open||D.month!==viewed){stale=true;lastAttempt=0;return;}
+    checkVersion(d);priceInfo={month,time:d.checked,failed:d.failed||[],errors:d.errors||{},prices:d.prices||{},updated:d.updated||[],signature:Object.fromEntries(d.inv.map(x=>[x.name,quoteSignature(x)])),at:Date.now()};stale=false;if(viewed===month){D=d;draw();}else if(tab==='invest')draw();
   },e=>{pricing=false;stale=true;draw();toast('Prices not updated: '+e.message)});
 }
 setInterval(refresh,60000);
@@ -541,7 +546,7 @@ function draw(){
   }else if(tab==='invest'){
     const total=sum(D.inv,'amount'), h=D.history, prev=h.length>1?h[h.length-2][1]:null, max=Math.max(1,...h.map(x=>x[1]));
     const bar=v=>`<div class="bar"><i style="width:${v}%"></i></div>`;
-    $('view').innerHTML=`<div class="card hero"><small>Total invested</small><div class="big" data-v="${total}">${rp(total)}</div>${prev===null?'':`<small class="${total<prev?'over':''}">${total<prev?'−':'+'}${rp(Math.abs(total-prev))} since last record, including money added</small>`}${D.invFrom&&D.invFrom!==D.month?`<small>Last updated ${label(D.invFrom)}</small>`:''}${totalGain()}<small>${priceNote()}</small><button class="link" onclick="refresh(true)" ${pricing|| (D.currentMonth&&D.month!==D.currentMonth)?'disabled':''}>${pricing?'Checking…':'Refresh prices'}</button></div>
+    $('view').innerHTML=`<div class="card hero"><small>Total invested</small><div class="big" data-v="${total}">${rp(total)}</div>${prev===null?'':`<small class="${total<prev?'over':''}">${total<prev?'−':'+'}${rp(Math.abs(total-prev))} since last record, including money added</small>`}${D.invFrom&&D.invFrom!==D.month?`<small>Last updated ${label(D.invFrom)}</small>`:''}${totalGain()}<small>${priceNote()}</small></div>
     ${donut(total)}<h2>Where it is</h2><div class="card">${D.inv.map((x,i)=>{const p=total?x.amount/total*100:0;return `<div class="item" style="display:block" data-r="v${esc(x.name)}" data-k="${esc(x.name)}" onclick="invest(${i})"><div class="item" style="padding:0"><span><i class="dot-key" style="background:${colour(i)}"></i>${esc(x.name)}<small>${p.toFixed(0)}% of total${describe(x)}</small></span><b>${rp(x.amount)}</b></div>${gainLine(x)}</div>`}).join('')||'<div class="item">No accounts yet. Tap + to add one.</div>'}</div>
     <h2>History</h2>${lineChart('wealth',D.history.map(x=>x[0]),[{name:'Total',colour:'var(--blue)',values:D.history.map(x=>x[1])}])}`;
   }else{
@@ -747,11 +752,12 @@ applyTheme(SERVER_THEME||load('theme',null)||{});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>applyTheme(D?cfg():SERVER_THEME||{}));
 // Live sync: check the sheet for changes while the app is on screen
 function sync(){
-  if(!hasSession()||!D||queue.length||loading||syncing||document.hidden||$('box').open||document.activeElement?.id==='search')return;
+  if(!hasSession()||!D||queue.length||loading||pricing||syncing||document.hidden||$('box').open||document.activeElement?.id==='search')return;
   syncing=true; const v=ver;
   send('getData',[D.month],d=>{
     syncing=false;
     if(v!==ver||queue.length||$('box').open||JSON.stringify(d)===JSON.stringify(D))return;
+    if(d.currentMonth===d.month&&d.inv.some(x=>x.type&&priceInfo?.signature?.[x.name]!==quoteSignature(x))){stale=true;lastAttempt=0;}
     D=d;draw();
   },()=>{syncing=false});
 }
