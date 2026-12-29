@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta name="darkreader-lock"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#153a37"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Family Budget"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>
+<!DOCTYPE html><html><head><meta name="darkreader-lock"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Family Budget"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>
 :root{--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#8a8a8e;--line:#e5e5ea;--fill:#e9e9ee;--blue:#007aff;--red:#ff3b30;--bar:#f9f9f9d9;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989f;--line:#38383a;--fill:#2c2c2e;--blue:#0a84ff;--red:#ff453a;--bar:#161616d9;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -146,7 +146,7 @@ html{background:var(--bg)}
 <script src="./api.js" defer></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head><body>
-<div id="auth" style="position:fixed;inset:0;z-index:100;background:var(--bg,#153a37);display:flex;align-items:center;justify-content:center;padding:24px"><div style="max-width:360px;width:100%;text-align:center"><img src="./icons/icon-192.png" width="80" height="80" alt=""><h1>Family Budget</h1><p>Sign in with your Google account to access your spreadsheet.</p><button class="main full" id="signin" onclick="signIn()">Sign in with Google</button><small id="authmsg" style="margin-top:12px"></small></div></div>
+<div id="auth" style="position:fixed;inset:0;z-index:100;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:24px"><div style="max-width:360px;width:100%;text-align:center"><img src="./icons/icon-192.png" width="80" height="80" alt=""><h1>Family Budget</h1><p>Sign in with your Google account to access your spreadsheet.</p><button class="main full" id="signin" onclick="signIn()">Sign in with Google</button><small id="authmsg" style="margin-top:12px"></small></div></div>
 <div id="msg" onclick="tapMsg(event)"></div>
 <header><h1 id="title">Summary</h1><div><button id="set" class="link" onclick="prefs()" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M18.54 10.13L21.09 10.56L21.09 13.44L18.54 13.87L17.95 15.3L19.44 17.41L17.41 19.44L15.3 17.95L13.87 18.54L13.44 21.09L10.56 21.09L10.13 18.54L8.7 17.95L6.59 19.44L4.56 17.41L6.05 15.3L5.46 13.87L2.91 13.44L2.91 10.56L5.46 10.13L6.05 8.7L4.56 6.59L6.59 4.56L8.7 6.05L10.13 5.46L10.56 2.91L13.44 2.91L13.87 5.46L15.3 6.05L17.41 4.56L19.44 6.59L17.95 8.7z"/></svg></button><button id="hide" onclick="privacy()" aria-label="Hide amounts"></button><button id="add" aria-label="Add" onclick="D&&(tab==='invest'?invest(-1):tab==='plan'?planAdd('Expense'):entry())">+</button></div></header>
 <select id="month" onchange="call('getData',this.value)"></select>
@@ -225,7 +225,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
 let D, tab='home', ver=0, syncing=false;
 // Changes show on screen at once, then are saved to the sheet one by one
-const VERSION=21;
+const VERSION=22;
 const checkVersion=d=>{outdated=!!d&&d.version!==VERSION;if(outdated)toast(OLD)};
 let queue=[], running=false, loading=false;
 function toast(text,ms){$('msg').textContent=text;if(ms)setTimeout(()=>{if($('msg').textContent===text)$('msg').textContent=''},ms)}
@@ -282,7 +282,7 @@ function pump(){
     if(!d)return fail('No reply from Google');
     tries=0;queue.shift();keep('pending',queue);
     if(queue.length)return pump();
-    D=d;draw();setTimeout(refresh,300);if(!undo)toast('Saved',1200);else $('msg').innerHTML='Deleted and saved<u>Undo</u>';checkVersion(d);
+    D=d;draw();if(/Investment/.test(op.fn)){stale=true;setTimeout(refresh,300)}if(!undo)toast('Saved',1200);else $('msg').innerHTML='Deleted and saved<u>Undo</u>';checkVersion(d);
   };
   const no=e=>{if(end())fail(e.message||String(e))};
   const fail=why=>{
@@ -306,7 +306,8 @@ const isRate=k=>k==='deposit'||k==='bond';
 function describe(x){
   if(!x.type)return '';
   if(isRate(x.type))return ` · ${esc((x.symbol||'').split('|')[0])}% a year · interest ${rp(Math.max(0,x.amount-x.units))}`;
-  return ` · ${x.units} ${x.type==='gold'?'g gold':x.type==='fund'?'units':esc(x.symbol)}`;
+  const p=priceInfo?.month===D.month&&priceInfo.prices[x.name];
+  return ` · ${x.units} ${x.type==='gold'?'g gold':x.type==='fund'?'units':esc(x.symbol)}${p?` × ${hidden?'••••':p.price.toLocaleString(cfg().locale,{maximumFractionDigits:2})}${p.date?' on '+short(p.date):''}`:''}`;
 }
 const paidFor=x=>isRate(x.type)?x.units:x.cost||0;
 const signed=v=>(v<0?'−':'+')+rp(Math.abs(v));
@@ -321,20 +322,21 @@ function totalGain(){
   return `<small class="${g<0?'over':'up'}">${g<0?'Loss':'Gain'} ${signed(g)} (${(g/paid*100).toFixed(1)}%)${list.length<D.inv.filter(x=>x.amount).length?' on accounts with a paid amount':''}</small>`;
 }
 const HINTS={fund:['','Units you own'],deposit:['',''],bond:['',''],stock:['Ticker, e.g. IDX:BBCA or NASDAQ:AAPL','Number of shares (1 lot = 100)'],gold:['','Grams'],crypto:['Code, e.g. BTC or ETH','Amount of coins'],currency:['Code, e.g. USD or SGD','Amount held']};
-let priceInfo=null;
+let priceInfo=null, stale=true;
 function priceNote(){
   if(!D.inv.some(x=>x.type))return 'Set an account’s type to update its value automatically.';
   if(!priceInfo||priceInfo.month!==D.month)return 'Automatic prices update for the current month.';
-  return `Prices checked ${priceInfo.time}. They can be delayed.${priceInfo.navDate?' Fund prices as of '+priceInfo.navDate+'.':''}${priceInfo.failed.length?' No price for: '+esc(priceInfo.failed.join(', ')):''}`;
+  return `Prices checked ${priceInfo.time}. They can be delayed.${priceInfo.failed.length?' No price for: '+esc(priceInfo.failed.join(', ')):''}`;
 }
 let pricing=false;
 function refresh(){
   if(!hasSession()||!D||tab!=='invest'||pricing||queue.length||loading||outdated||document.hidden||$('box').open||!D.inv.some(x=>x.type))return;
+  if(!stale&&priceInfo?.month===D.month&&Date.now()-priceInfo.at<600000)return;
   pricing=true;const v=ver, month=D.month;
   send('refreshPrices',[month],d=>{
     pricing=false;
     if(v!==ver||queue.length||$('box').open||D.month!==month)return;
-    priceInfo={month,time:d.checked,failed:d.failed,navDate:d.navDate};D=d;draw();
+    priceInfo={month,time:d.checked,failed:d.failed,prices:d.prices||{},at:Date.now()};stale=false;D=d;draw();
   },e=>{pricing=false;toast('Prices not updated: '+e.message,4000)});
 }
 setInterval(refresh,300000);
@@ -537,7 +539,7 @@ function draw(){
   }else if(tab==='invest'){
     const total=sum(D.inv,'amount'), h=D.history, prev=h.length>1?h[h.length-2][1]:null, max=Math.max(1,...h.map(x=>x[1]));
     const bar=v=>`<div class="bar"><i style="width:${v}%"></i></div>`;
-    $('view').innerHTML=`<div class="card hero"><small>Total invested</small><div class="big" data-v="${total}">${rp(total)}</div>${prev===null?'':`<small class="${total<prev?'over':''}">${total<prev?'−':'+'}${rp(Math.abs(total-prev))} from previous record</small>`}${D.invFrom&&D.invFrom!==D.month?`<small>Last updated ${label(D.invFrom)}</small>`:''}${totalGain()}<small>${priceNote()}</small></div>
+    $('view').innerHTML=`<div class="card hero"><small>Total invested</small><div class="big" data-v="${total}">${rp(total)}</div>${prev===null?'':`<small class="${total<prev?'over':''}">${total<prev?'−':'+'}${rp(Math.abs(total-prev))} since last record, including money added</small>`}${D.invFrom&&D.invFrom!==D.month?`<small>Last updated ${label(D.invFrom)}</small>`:''}${totalGain()}<small>${priceNote()}</small></div>
     ${donut(total)}<h2>Where it is</h2><div class="card">${D.inv.map((x,i)=>{const p=total?x.amount/total*100:0;return `<div class="item" style="display:block" data-r="v${esc(x.name)}" data-k="${esc(x.name)}" onclick="invest(${i})"><div class="item" style="padding:0"><span><i class="dot-key" style="background:${colour(i)}"></i>${esc(x.name)}<small>${p.toFixed(0)}% of total${describe(x)}</small></span><b>${rp(x.amount)}</b></div>${gainLine(x)}</div>`}).join('')||'<div class="item">No accounts yet. Tap + to add one.</div>'}</div>
     <h2>History</h2>${lineChart('wealth',D.history.map(x=>x[0]),[{name:'Total',colour:'var(--blue)',values:D.history.map(x=>x[1])}])}`;
   }else{
@@ -553,8 +555,9 @@ function next(){if(idle()&&!$('box').open){$('box').innerHTML=`<b>Start a new mo
 const cfg=()=>D?.settings||{currency:'',locale:undefined,members:''};
 const members=()=>cfg().members.split(',').map(x=>x.trim()).filter(Boolean);
 const pics=p=>[...new Set([...members(),p,''])].filter(x=>x!==undefined).map(x=>`<option value="${esc(x)}" ${x===p?'selected':''}>${esc(x||'Shared')}</option>`).join('');
-const money=el=>{const d=el.value.replace(/\D/g,'');el.value=d?Number(d).toLocaleString(cfg().locale):''};
-const val=i=>$(i).value.replace(/\D/g,'');
+const decimal=()=>(1.1).toLocaleString(cfg().locale)[1];
+const money=el=>{if(el.value.includes(decimal()))return;const d=el.value.replace(/\D/g,'');el.value=d?Number(d).toLocaleString(cfg().locale):''};
+const val=i=>$(i).value.split(decimal())[0].replace(/\D/g,'');
 function entry(cat,n){
   if(!D||(n>=0&&!idle()))return;
   const now=new Date(), today=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -750,7 +753,7 @@ function sync(){
     D=d;draw();
   },()=>{syncing=false});
 }
-setInterval(sync,15000);
+setInterval(sync,30000);
 document.addEventListener('visibilitychange',sync);
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
