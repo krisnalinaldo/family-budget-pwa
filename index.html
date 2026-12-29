@@ -140,12 +140,12 @@ body{background-color:var(--bg)}
 @media(min-width:820px){#view{display:grid}#view .col{display:block}}
 #auth{background:#f2f2f7;color:#202124;color-scheme:light}#auth small{color:#60636a}#auth .main{background:#303136;color:#fff} @media(prefers-color-scheme:dark){#auth{background:#141416;color:#f2f2f7;color-scheme:dark}#auth small{color:#b0b0b6}#auth .main{background:#e0e0e5;color:#151518}}
 </style><link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./icons/icon-192.png?v=26">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <script src="./config.js"></script>
 <script src="./api.js" defer></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head><body><div id="auth" style="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px">
-<div id="authcontent" style="max-width:360px;width:100%;text-align:center;visibility:hidden"><img src="./icons/icon-192.png?v=26" width="80" height="80" alt=""><h1>Family Budget</h1><p>Sign in with your Google account to access your spreadsheet.</p><button class="main full" id="signin" onclick="signIn()">Sign in with Google</button><small id="authmsg" style="margin-top:12px"></small></div></div>
+<div id="authcontent" style="max-width:360px;width:100%;text-align:center;visibility:hidden"><img src="./icons/icon-192.png" width="80" height="80" alt=""><h1>Family Budget</h1><p>Sign in with your Google account to access your spreadsheet.</p><button class="main full" id="signin" onclick="signIn()">Sign in with Google</button><small id="authmsg" style="margin-top:12px"></small></div></div>
 
 
 <div id="msg" onclick="tapMsg(event)"></div>
@@ -226,7 +226,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
 let D, tab='home', ver=0, syncing=false;
 // Changes show on screen at once, then are saved to the sheet one by one
-const VERSION=25;
+const VERSION=22;
 const checkVersion=d=>{outdated=!!d&&d.version!==VERSION;if(outdated)toast(OLD)};
 let queue=[], running=false, loading=false;
 function toast(text,ms){$('msg').textContent=text;if(ms)setTimeout(()=>{if($('msg').textContent===text)$('msg').textContent=''},ms)}
