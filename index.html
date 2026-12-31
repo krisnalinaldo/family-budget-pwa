@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta name="darkreader-lock"><meta name="color-scheme" content="light dark"><meta charset="utf-8"><title>Family Budget</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+<!DOCTYPE html><html><head><meta name="darkreader-lock"><meta name="color-scheme" content="light dark"><meta charset="utf-8"><base target="_top"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Budget"><style>
 :root{--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#8a8a8e;--line:#e5e5ea;--fill:#e9e9ee;--blue:#007aff;--red:#ff3b30;--bar:#f9f9f9d9;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989f;--line:#38383a;--fill:#2c2c2e;--blue:#0a84ff;--red:#ff453a;--bar:#161616d9;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -139,12 +139,14 @@ body{background-color:var(--bg)}
 #view{display:flex;flex-direction:column}#view .col{display:contents}
 @media(min-width:820px){#view{display:grid}#view .col{display:block}}
 /* phone dock: a solid floating bar with a soft pill that slides to the open tab */
-.lens{display:none}
+.lens,.tick{display:none}
 @media(max-width:819px){
 nav{background:var(--sheet);border-radius:30px;padding:6px;box-shadow:0 8px 28px #0003;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 nav button{position:relative;z-index:1;border-radius:24px;padding:7px 2px 5px;transition:color .2s,transform .18s ease-out}
 nav button.on{background:none}nav button.pressed{transform:scale(.93)}
-.lens{display:block;position:absolute;left:0;top:0;border-radius:24px;background:var(--fill);pointer-events:none;transition:transform .32s cubic-bezier(.22,1,.36,1),width .32s cubic-bezier(.22,1,.36,1)}
+.lens{display:block;position:absolute;left:0;top:0;border-radius:24px;background:var(--fill);pointer-events:none;transition:translate .32s cubic-bezier(.22,1,.36,1),width .32s cubic-bezier(.22,1,.36,1)}
+.tick{display:block;position:absolute;z-index:2;opacity:0;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.tick input{position:absolute;pointer-events:none}
 }
 #auth{background:#f2f2f7;color:#202124;color-scheme:light}#auth small{color:#60636a}#auth .main{background:#303136;color:#fff} @media(prefers-color-scheme:dark){#auth{background:#141416;color:#f2f2f7;color-scheme:dark}#auth small{color:#a1a1aa}#auth .main{background:#f2f2f7;color:#141416}}
 </style><link rel="manifest" href="./manifest.webmanifest">
@@ -163,8 +165,8 @@ nav button.on{background:none}nav button.pressed{transform:scale(.93)}
 <dialog id="box"></dialog>
 <script>
 const $=i=>document.getElementById(i), rp=n=>cfg().currency+' '+(hidden?'••••':Math.round(n).toLocaleString(cfg().locale));
-const load=(k,d)=>{if(k==='pending')return d;try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const keep=(k,v)=>{if(k==='pending')return;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let hidden=load('hidden',false), showAll=false, query='', undo=null;
 function privacy(){hidden=!hidden;keep('hidden',hidden);draw()}
 function tapMsg(e){if(e.target.dataset.a)return recover(e.target.dataset.a);if(stuck)return;if(undo&&e.target.tagName!=='U')return;const u=undo;undo=null;$('msg').textContent='';if(u)call('addEntry',u)}
@@ -238,9 +240,9 @@ const checkVersion=d=>{outdated=!!d&&d.version!==VERSION;if(outdated)toast(OLD)}
 let queue=[], running=false, loading=false;
 function toast(text,ms){$('msg').textContent=text;if(ms)setTimeout(()=>{if($('msg').textContent===text)$('msg').textContent=''},ms)}
 function idle(){if(!queue.length&&!loading)return true;stuck?banner():toast('One moment, still saving',1500);return false}
-const OLD='App and server versions differ. Reload before editing.';
+const OLD='Code.gs is out of date. Paste the new one and deploy a new version.';
 let outdated=false;
-const send=(fn,a,ok,no)=>apiRun(fn,a).then(ok,no);
+const send=(fn,a,ok,no)=>apiRun(fn,a).then(ok).catch(no);
 const short=iso=>new Date(iso+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 const asEntry=e=>({row:-1,iso:e.date,date:short(e.date),type:e.type,cat:e.cat,amount:+e.amount,pic:e.pic,note:e.note});
 const asItem=i=>({row:-1,type:i.type,name:i.name.trim(),pic:i.pic,planned:+i.planned||0,usual:0});
@@ -258,14 +260,13 @@ function preview(fn,[x,y]){
 function call(fn,...a){
   if(!hasSession()){showAuth('Continue with Google to reconnect.');return}
   if(loading){toast('One moment, still loading',1500);return}
-  if(outdated&&fn!=='getData'){toast(OLD);return}
   if(fn==='getData'||fn==='newMonth'){
     if(queue.length){idle();if(D)$('month').value=D.month;return}
     loading=true;ver++;$('box').close();toast(fn==='newMonth'?'Creating month…':'Loading…');
-    send(fn,a,d=>{loading=false;D=d;toast('');draw();checkVersion(d);if(!outdated)setTimeout(refresh,0);const left=load('pending',[]);if(!outdated&&left.length&&!queue.length){queue=left;toast('Saving your last changes…');pump()}},e=>{loading=false;if(!D)showAuth(e.message+' Try again.');else{$('month').value=D.month;toast(e.message+' (tap to close)')}});
+    send(fn,a,d=>{loading=false;D=d;toast('');draw();checkVersion(d);const left=load('pending',[]);if(!outdated&&left.length&&!queue.length){queue=left;toast('Saving your last changes…');pump()}},e=>{loading=false;toast(e.message+' (tap to close)')});
     return;
   }
-
+  if(outdated){$('box').close();toast(OLD);return}
   ver++;queue.push({id:Date.now()+'-'+Math.random().toString(36).slice(2),fn,args:a,month:D.month});keep('pending',queue);
   const key={deleteEntry:'e'+a[0]?.row,deleteItem:'i'+a[0]?.row,deleteInvestment:'v'+a[0]?.old}[fn];
   const gone=key&&[...document.querySelectorAll('[data-r]')].find(n=>n.dataset.r===key);
@@ -344,7 +345,7 @@ function refresh(){
   send('refreshPrices',[month],d=>{
     pricing=false;
     if(v!==ver||queue.length||$('box').open||D.month!==month)return;
-    priceInfo={month,time:d.checked,failed:d.failed,prices:d.prices||{},at:Date.now()};stale=false;D=d;draw();checkVersion(d);
+    priceInfo={month,time:d.checked,failed:d.failed,prices:d.prices||{},at:Date.now()};stale=false;D=d;draw();
   },e=>{pricing=false;toast('Prices not updated: '+e.message,4000)});
 }
 setInterval(refresh,300000);
@@ -388,7 +389,7 @@ function invest(n){
     const symbol=type==='gold'?'':rate?[num('rate'),num('tax')||0,$('start').value].join('|'):$('symbol').value.trim().toUpperCase();
     if(rate&&(!(num('rate')>0)||!$('start').value))return toast('Fill in the interest rate and start date',2500);
     if(!$('name').value.trim()||(type&&(!units||(type!=='gold'&&!symbol))))return toast('Fill in the name, code and quantity',2500);
-    call('saveInvestment',{id:x.id,month:D.month,old:x.name,name:$('name').value,amount:rate?units:type?Math.round(x.amount||0):val('amount')||0,type,symbol,units,cost:rate?0:+val('cost')||0});
+    call('saveInvestment',{id:x.id,month:D.month,old:x.name,name:$('name').value,amount:rate?units:type?Math.round(x.amount||0):val('amount'),type,symbol,units,cost:rate?0:+val('cost')||0});
   };
   $('box').showModal();
 }
@@ -429,7 +430,6 @@ function numberStyles(saved){
   return [...seen].map(([sample,[l,name]])=>`<option value="${esc(l)}" ${sample===extra?'selected':''}>${sample} · ${esc(name)}</option>`).join('');
 }
 function prefs(){
-  if(outdated)return toast(OLD);
   if(!D||!idle())return;
   const s={...cfg()}; let people=members();
   const group=t=>`<small class="group">${t}</small>`;
@@ -533,7 +533,7 @@ function draw(){
   $('hide').setAttribute('aria-label',hidden?'Show amounts':'Hide amounts');
   $('month').innerHTML=D.months.slice().reverse().map(m=>`<option value="${m}">${new Date(m+'-01T12:00').toLocaleString('en',{month:'long',year:'numeric'})}</option>`).join('');
   $('month').value=D.month;
-  ['home','plan','invest'].forEach(t=>{$(t).classList.toggle('on',t===tab);$(t).setAttribute('aria-pressed',String(t===tab))});
+  ['home','plan','invest'].forEach(t=>$(t).classList.toggle('on',t===tab));
   moveLens();
   $('title').textContent={home:'Summary',plan:'Budget',invest:'Investments'}[tab];
   const inc=D.items.filter(i=>i.type==='Income'), ex=D.items.filter(i=>i.type==='Expense'), out=D.tx.filter(t=>t.type==='Expense');
@@ -591,7 +591,7 @@ function item(row,type){
   segment('pic');
   if(row&&(i.usual||i.planned))$('skip').onclick=()=>call('setSkip',{id:i.id,before:row?[i.type,i.name,i.pic,i.planned,i.usual]:null,row,old:i.name,month:D.month,skip:!i.usual});
   if(row)$('rm').onclick=()=>confirmRemove(i.name,'deleteItem',{id:i.id,before:row?[i.type,i.name,i.pic,i.planned,i.usual]:null,row,old:i.name,month:D.month});
-  $('ok').onclick=()=>{if($('name').value.trim())call('saveItem',{id:i.id,before:row?[i.type,i.name,i.pic,i.planned,i.usual]:null,row,old:i.name,month:D.month,type:i.type,name:$('name').value,pic:$('pic').value,planned:val('planned')||0,meta:i.type==='Expense'?{icon:$('icon').value,due:Math.min(31,parseInt($('due').value)||0)}:null})};
+  $('ok').onclick=()=>{if($('name').value.trim())call('saveItem',{id:i.id,before:row?[i.type,i.name,i.pic,i.planned,i.usual]:null,row,old:i.name,month:D.month,type:i.type,name:$('name').value,pic:$('pic').value,planned:val('planned'),meta:i.type==='Expense'?{icon:$('icon').value,due:Math.min(31,parseInt($('due').value)||0)}:null})};
   $('box').showModal();
 }
 function del(n){const t=D.tx[n];$('box').innerHTML=`<b>Delete ${esc(t.cat)}, ${rp(t.amount)}?</b><button class="main full" id="ok">Delete</button><button class="link full" onclick="box.close()">Keep</button>`;$('ok').onclick=()=>call('deleteEntry',t,D.month);$('box').showModal()}
@@ -753,17 +753,26 @@ addEventListener('resize',fitScreen);fitScreen();
 const SERVER_THEME=/*THEME*/null;
 applyTheme(SERVER_THEME||load('theme',null)||{});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>applyTheme(D?cfg():SERVER_THEME||{}));
-// phone dock: sliding pill
+// phone dock: sliding pill and a light tap you can feel
 const dock=document.querySelector('nav'), lens=document.createElement('span');lens.className='lens';lens.setAttribute('aria-hidden','true');dock.prepend(lens);
+const ticks={};
 function moveLens(){
   const b=$(tab);if(!b.offsetWidth)return;
-  lens.style.width=b.offsetWidth+'px';lens.style.height=b.offsetHeight+'px';
-  lens.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`;
+  lens.style.width=b.offsetWidth+'px';lens.style.height=b.offsetHeight+'px';lens.style.translate=`${b.offsetLeft}px ${b.offsetTop}px`;
+  Object.entries(ticks).forEach(([id,t])=>{const x=$(id);Object.assign(t.style,{left:x.offsetLeft+'px',top:x.offsetTop+'px',width:x.offsetWidth+'px',height:x.offsetHeight+'px'})});
 }
 ['home','plan','invest'].forEach(id=>{
-  const b=$(id);
-  b.addEventListener('pointerdown',()=>b.classList.add('pressed'));
-  ['pointerup','pointerleave','pointercancel'].forEach(e=>b.addEventListener(e,()=>b.classList.remove('pressed')));
+  const b=$(id), press=on=>b.classList.toggle('pressed',on);
+  let over=b;
+  if(navigator.vibrate)b.addEventListener('click',()=>{if(innerWidth<820)navigator.vibrate(8)}); // Android
+  else if(/iPhone|iPod/.test(navigator.userAgent)){
+    // iPhone only ticks for a real tap on a system switch, so an invisible one sits over each tab
+    const t=document.createElement('label'), box=document.createElement('input');
+    t.className='tick';t.setAttribute('aria-hidden','true');box.type='checkbox';box.setAttribute('switch','');box.tabIndex=-1;
+    box.onchange=()=>go(id);t.append(box);dock.append(t);ticks[id]=t;over=t;
+  }
+  over.addEventListener('pointerdown',()=>press(true));
+  ['pointerup','pointerleave','pointercancel'].forEach(e=>over.addEventListener(e,()=>press(false)));
 });
 addEventListener('resize',()=>setTimeout(moveLens));
 moveLens();
@@ -774,7 +783,7 @@ function sync(){
   send('getData',[D.month],d=>{
     syncing=false;
     if(v!==ver||queue.length||$('box').open||JSON.stringify(d)===JSON.stringify(D))return;
-    D=d;draw();checkVersion(d);
+    D=d;draw();
   },()=>{syncing=false});
 }
 setInterval(sync,15000);
